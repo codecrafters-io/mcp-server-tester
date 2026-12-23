@@ -1,0 +1,143 @@
+package internal
+
+import (
+	"fmt"
+
+	"github.com/codecrafters-io/tester-utils/random"
+	"github.com/codecrafters-io/tester-utils/test_case_harness"
+)
+
+// Reject malformed messages
+func testRejectMalformedMessages(harness *test_case_harness.TestCaseHarness) error {
+	logger := harness.Logger
+
+	folder, err := newEmptySharedFolder(harness)
+	if err != nil {
+		return err
+	}
+
+	session, err := startSession(harness, folder)
+	if err != nil {
+		return err
+	}
+
+	// Case: a server that crashes on a line it can't parse.
+	if err := session.sendLine(randomInvalidJSON()); err != nil {
+		return err
+	}
+
+	if err := expectUnidentifiedError(session, -32700, "a line that isn't valid JSON", nil); err != nil {
+		return err
+	}
+
+	logger.Successf("Invalid JSON got error -32700")
+
+	// Cases: JSON that parses, but isn't a valid request.
+	for _, invalidRequest := range randomInvalidRequests() {
+		if err := session.sendLine(invalidRequest.line); err != nil {
+			return err
+		}
+
+		if err := expectUnidentifiedError(session, -32600, "a request "+invalidRequest.description, invalidRequest.id); err != nil {
+			return err
+		}
+
+		logger.Successf("A request %s got error -32600", invalidRequest.description)
+	}
+
+	// Case: a server that answers a notification.
+	if err := session.sendNotification("notifications/"+random.RandomElementFromArray(contentWords), nil); err != nil {
+		return err
+	}
+
+	if err := session.expectPing(); err != nil {
+		return fmt.Errorf("%v\nHint: a message without an \"id\" is a notification, and a server never answers one, not even with an error", err)
+	}
+
+	logger.Successf("The notification got no response")
+
+	return session.finish(true)
+}
+
+// expectUnidentifiedError reads an error for a message whose id the server may not be able to read. JSON-RPC
+// says its id is null; MCP lets it leave the id out. If the request had a readable id, that's allowed too.
+func expectUnidentifiedError(session *mcpSession, code int64, what string, requestID any) error {
+	response, err := session.readResponse(fmt.Sprintf("an error response to %s", what))
+	if err != nil {
+		return err
+	}
+
+	if err := response.expectError(code, what); err != nil {
+		return err
+	}
+
+	if !response.id.present || response.id.value == nil {
+		return nil
+	}
+
+	if requestID != nil && response.expectID(requestID, what) == nil {
+		return nil
+	}
+
+	return fmt.Errorf("Expected the error for %s to have \"id\": null, got \"id\": %s", what, compactJSON(response.id.value))
+}
+
+func randomInvalidJSON() string {
+	id := random.RandomInt(1, 1000)
+
+	return random.RandomElementFromArray([]string{
+		fmt.Sprintf(`{"jsonrpc": "2.0", "id": %d, "method": "ping"`, id),
+		fmt.Sprintf(`{"jsonrpc": "2.0", "id": %d, method: "ping"}`, id),
+		fmt.Sprintf(`{"jsonrpc": "2.0", "id": %d, "method": "ping",}`, id),
+		fmt.Sprintf(`{'jsonrpc': '2.0', 'id': %d, 'method': 'ping'}`, id),
+	})
+}
+
+type invalidRequest struct {
+	description string
+	line        string
+	id          any // The request's id, when a server can read it.
+}
+
+func randomInvalidRequests() []invalidRequest {
+	requests := []invalidRequest{}
+
+	id := random.RandomInt(1, 1000)
+	requests = append(requests, invalidRequest{
+		description: "with no \"method\"",
+		line:        fmt.Sprintf(`{"jsonrpc": "2.0", "id": %d, "params": {}}`, id),
+		id:          id,
+	})
+
+	id = random.RandomInt(1, 1000)
+	requests = append(requests, invalidRequest{
+		description: "with \"jsonrpc\": \"1.0\"",
+		line:        fmt.Sprintf(`{"jsonrpc": "1.0", "id": %d, "method": "ping"}`, id),
+		id:          id,
+	})
+
+	id = random.RandomInt(1, 1000)
+	requests = append(requests, invalidRequest{
+		description: "with no \"jsonrpc\"",
+		line:        fmt.Sprintf(`{"id": %d, "method": "ping"}`, id),
+		id:          id,
+	})
+
+	id = random.RandomInt(1, 1000)
+	requests = append(requests, invalidRequest{
+		description: "with a number as \"method\"",
+		line:        fmt.Sprintf(`{"jsonrpc": "2.0", "id": %d, "method": %d}`, id, random.RandomInt(1, 100)),
+		id:          id,
+	})
+
+	requests = random.ShuffleArray(requests)
+
+	// A message that isn't an object has no id to read. It goes last, as a server that reads fields from it
+	// is likely to crash.
+	requests = append(requests, invalidRequest{
+		description: "that isn't a JSON object",
+		line:        random.RandomElementFromArray([]string{`"ping"`, fmt.Sprintf("%d", random.RandomInt(1, 1000)), "true"}),
+	})
+
+	return requests
+}

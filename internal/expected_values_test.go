@@ -1,0 +1,154 @@
+package internal
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/codecrafters-io/tester-utils/random"
+)
+
+func TestExpectedFindInFilesOutput(t *testing.T) {
+	files := []textFile{
+		{Name: "zebra.txt", Contents: "a cat\nno match\n"},
+		{Name: "apple.txt", Contents: "first line\nconcatenate this\nCat in caps\nthe cat sat\n"},
+		{Name: "mango.txt", Contents: "nothing here\n"},
+	}
+
+	// Files in name order, line numbers from 1, substring and case-sensitive matches.
+	expected := "apple.txt:2:concatenate this\napple.txt:4:the cat sat\nzebra.txt:1:a cat"
+	if actual := expectedFindInFilesOutput(files, "cat"); actual != expected {
+		t.Errorf("Expected %q, got %q", expected, actual)
+	}
+
+	if actual := expectedFindInFilesOutput(files, "Cat"); actual != "apple.txt:3:Cat in caps" {
+		t.Errorf("Expected a case-sensitive match, got %q", actual)
+	}
+
+	if actual := expectedFindInFilesOutput(files, "absent"); actual != "" {
+		t.Errorf("Expected no matches, got %q", actual)
+	}
+
+	// The input order of files must not change: the caller still uses it.
+	if files[0].Name != "zebra.txt" {
+		t.Errorf("expectedFindInFilesOutput reordered its input")
+	}
+}
+
+func TestSplitFileLines(t *testing.T) {
+	cases := map[string][]string{
+		"":               {},
+		"one\n":          {"one"},
+		"one\ntwo\n":     {"one", "two"},
+		"one\ntwo":       {"one", "two"},
+		"one\n\nthree\n": {"one", "", "three"},
+	}
+
+	for contents, expected := range cases {
+		actual := splitFileLines(contents)
+		if strings.Join(actual, "|") != strings.Join(expected, "|") || len(actual) != len(expected) {
+			t.Errorf("splitFileLines(%q): expected %q, got %q", contents, expected, actual)
+		}
+	}
+}
+
+func TestFileURI(t *testing.T) {
+	if actual := fileURI("/tmp/shared/notes.txt"); actual != "file:///tmp/shared/notes.txt" {
+		t.Errorf("Expected file:///tmp/shared/notes.txt, got %q", actual)
+	}
+
+	defer func() {
+		if recover() == nil {
+			t.Errorf("Expected fileURI to reject a relative path")
+		}
+	}()
+
+	fileURI("shared/notes.txt")
+}
+
+func TestWithLineInserted(t *testing.T) {
+	random.Init()
+	file := textFile{Name: "a.txt", Contents: "one\ntwo\nthree\n"}
+	for i := 0; i < 20; i++ {
+		lines := splitFileLines(withLineInserted(file, "new").Contents)
+		if len(lines) != 4 || lines[0] != "one" || !strings.Contains(strings.Join(lines, "\n"), "new") {
+			t.Fatalf("Expected the line after the first line, got %q", lines)
+		}
+	}
+}
+
+func TestDescribeTextDifference(t *testing.T) {
+	cases := []struct {
+		expected, actual, difference string
+	}{
+		{"same\n", "same\n", ""},
+		{"a\nb\n", "a\nc\n", `line 2: expected "b", got "c"`},
+		{"a\nb\n", "a\nb", `the file ends with a newline ("\n"), but your text doesn't. Return the file's contents unchanged`},
+		{"a\nb\n", "a\nb\n\n", `your text ends with an extra newline ("\n") that isn't in the file. Return the file's contents unchanged`},
+		{"a\nb\n", "a\n", `line 2: expected "b", got ""`},
+		{"a\nb", "a\nb\nc", `line 3: expected the text to end after line 2, got "c"`},
+	}
+
+	for _, c := range cases {
+		if actual := describeTextDifference(c.expected, c.actual); actual != c.difference {
+			t.Errorf("describeTextDifference(%q, %q): expected %q, got %q", c.expected, c.actual, c.difference, actual)
+		}
+	}
+}
+
+func TestFirstJSONDifference(t *testing.T) {
+	cases := []struct {
+		expected, actual, difference string
+	}{
+		{`{}`, `{}`, ""},
+		{`{"a": [1, "x"]}`, `{"a": [1.0, "x"]}`, ""},
+		{`{}`, `{"extra": 1}`, `result.extra: expected no such key, got 1`},
+		{`{"a": 1}`, `{}`, `result.a: expected 1, but it's missing`},
+		{`{"a": 1}`, `{"a": "1"}`, `result.a: expected 1, got "1"`},
+		{`{"a": [1, 2]}`, `{"a": [1]}`, `result.a[1]: expected 2, but the array has only 1 item(s)`},
+		{`{"a": [1]}`, `{"a": [1, 2]}`, `result.a[1]: expected the array to end, got 2`},
+		{`{"a": true}`, `{"a": 1}`, `result.a: expected true, got 1`},
+		{`{"a": null}`, `{"a": false}`, `result.a: expected null, got false`},
+		{`{}`, `[]`, `result: expected an object, got an array: []`},
+	}
+
+	for _, c := range cases {
+		actual := firstJSONDifference("result", mustDecodeJSON(c.expected), mustDecodeJSON(c.actual))
+		if actual != c.difference {
+			t.Errorf("firstJSONDifference(%s, %s): expected %q, got %q", c.expected, c.actual, c.difference, actual)
+		}
+	}
+}
+
+func TestDecodeJSONRejectsTrailingData(t *testing.T) {
+	if _, err := decodeJSON(`{"a": 1} {"b": 2}`); err == nil {
+		t.Errorf("Expected two JSON values on one line to be rejected")
+	}
+
+	if _, err := decodeJSON(`{"a": 1}  `); err != nil {
+		t.Errorf("Expected trailing whitespace to be allowed, got %v", err)
+	}
+}
+
+func TestOrderedObjectKeepsKeyOrder(t *testing.T) {
+	encoded, err := marshalWithoutEscaping(requestMessage(7, "tools/call", object("name", "a<b", "arguments", object())))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	expected := `{"jsonrpc":"2.0","id":7,"method":"tools/call","params":{"name":"a<b","arguments":{}}}`
+	if string(encoded) != expected {
+		t.Errorf("Expected %s, got %s", expected, encoded)
+	}
+}
+
+func TestExpectIDComparesTypes(t *testing.T) {
+	response := &rpcResponse{id: rootField("id", mustDecodeJSON(`"42"`))}
+	if response.expectID(42, "ping") == nil {
+		t.Errorf("Expected the string id \"42\" not to match the integer id 42")
+	}
+
+	response = &rpcResponse{id: rootField("id", mustDecodeJSON(`42`))}
+	if err := response.expectID(42, "ping"); err != nil {
+		t.Errorf("Expected id 42 to match, got %v", err)
+	}
+}

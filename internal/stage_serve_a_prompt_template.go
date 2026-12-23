@@ -1,0 +1,157 @@
+package internal
+
+import (
+	"fmt"
+	"strings"
+
+	"github.com/codecrafters-io/tester-utils/random"
+	"github.com/codecrafters-io/tester-utils/test_case_harness"
+)
+
+// Serve a prompt template
+func testServeAPromptTemplate(harness *test_case_harness.TestCaseHarness) error {
+	logger := harness.Logger
+
+	folder, err := newSharedFolder(harness, randomFiles(random.RandomInt(2, 4)))
+	if err != nil {
+		return err
+	}
+
+	session, err := startSession(harness, folder)
+	if err != nil {
+		return err
+	}
+
+	// Case: a server that forgets to advertise prompts.
+	capabilities, err := session.handshake()
+	if err != nil {
+		return err
+	}
+
+	if err := expectCapability(capabilities, "prompts"); err != nil {
+		return err
+	}
+
+	logger.Successf("capabilities has \"prompts\"")
+
+	// Case: a prompt with the wrong name, or whose path argument isn't required.
+	if err := expectPromptList(session); err != nil {
+		return err
+	}
+
+	// Case: a prompt that doesn't hold the file's text.
+	file := folder.randomFile()
+	response, err := session.request("prompts/get", object("name", "summarize_file", "arguments", object("path", file.Name)))
+	if err != nil {
+		return err
+	}
+
+	result, err := response.expectResult("prompts/get")
+	if err != nil {
+		return err
+	}
+
+	messages := result.get("messages")
+	items, err := messages.array()
+	if err != nil {
+		return err
+	}
+
+	if len(items) != 1 {
+		return fmt.Errorf("Expected result.messages to hold exactly 1 message, got %d: %s", len(items), shortJSON(items))
+	}
+
+	message := messages.at(0)
+	if err := message.get("role").equals("user"); err != nil {
+		return err
+	}
+
+	if err := message.get("content").get("type").equals("text"); err != nil {
+		return err
+	}
+
+	text, err := message.get("content").get("text").string()
+	if err != nil {
+		return err
+	}
+
+	// The prompt's wording is the learner's, so it may drop the file's final newline.
+	if !strings.Contains(text, strings.TrimSuffix(file.Contents, "\n")) {
+		return fmt.Errorf("Expected %s.content.text to contain the text of %s, %q, got %q", message.path, file.Name, file.Contents, text)
+	}
+
+	logger.Successf("prompts/get returned a user message with the text of %s", file.Name)
+
+	// Cases: a server that fills in a prompt without its required argument, or answers for any prompt name.
+	invalidGets := []struct {
+		description string
+		params      orderedObject
+	}{
+		{"summarize_file with no \"path\"", object("name", "summarize_file", "arguments", object())},
+		{"a prompt that doesn't exist", object("name", fmt.Sprintf("%s_%s", random.RandomElementFromArray([]string{"translate", "explain", "review"}), random.RandomElementFromArray(contentWords)), "arguments", object("path", file.Name))},
+	}
+
+	for _, invalidGet := range invalidGets {
+		response, err := session.request("prompts/get", invalidGet.params)
+		if err != nil {
+			return err
+		}
+
+		if err := response.expectError(-32602, "prompts/get for "+invalidGet.description); err != nil {
+			return err
+		}
+
+		logger.Successf("prompts/get for %s got error -32602", invalidGet.description)
+	}
+
+	return session.finish(true)
+}
+
+func expectPromptList(session *mcpSession) error {
+	response, err := session.request("prompts/list", nil)
+	if err != nil {
+		return err
+	}
+
+	result, err := response.expectResult("prompts/list")
+	if err != nil {
+		return err
+	}
+
+	prompts := result.get("prompts")
+	items, err := prompts.array()
+	if err != nil {
+		return err
+	}
+
+	if len(items) != 1 {
+		return fmt.Errorf("Expected result.prompts to hold exactly 1 prompt, summarize_file, got %d: %s", len(items), shortJSON(items))
+	}
+
+	prompt := prompts.at(0)
+	if err := prompt.get("name").equals("summarize_file"); err != nil {
+		return err
+	}
+
+	arguments := prompt.get("arguments")
+	argumentItems, err := arguments.array()
+	if err != nil {
+		return err
+	}
+
+	for index := range argumentItems {
+		argument := arguments.at(index)
+		if argument.get("name").value != "path" {
+			continue
+		}
+
+		if err := argument.get("required").equals(true); err != nil {
+			return err
+		}
+
+		session.logger.Successf("prompts/list returned summarize_file with a required \"path\" argument")
+		return nil
+	}
+
+	return fmt.Errorf("Expected %s to hold an argument named \"path\", got %s", arguments.path, shortJSON(argumentItems))
+}
