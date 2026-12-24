@@ -108,43 +108,12 @@ func testListAndReadResources(harness *test_case_harness.TestCaseHarness) error 
 
 	logger.Successf("resources/list returned one resource for each file")
 
-	// Case: a server that changes the text, or returns a different URI.
-	file := folder.randomFile()
-	uri := fileURI(folder.filePath(file.Name))
-	response, err = session.request("resources/read", object("uri", uri))
-	if err != nil {
-		return err
+	// Cases: a server that changes the text, returns a different URI, or reads the same file whatever the URI is.
+	for _, file := range folder.twoRandomFiles() {
+		if err := expectReadResource(session, file); err != nil {
+			return err
+		}
 	}
-
-	result, err = response.expectResult("resources/read")
-	if err != nil {
-		return err
-	}
-
-	contents := result.get("contents")
-	contentItems, err := contents.array()
-	if err != nil {
-		return err
-	}
-
-	if len(contentItems) != 1 {
-		return fmt.Errorf("Expected result.contents to hold exactly 1 item, got %d: %s", len(contentItems), shortJSON(contentItems))
-	}
-
-	if err := contents.at(0).get("uri").equals(uri); err != nil {
-		return err
-	}
-
-	text, err := contents.at(0).get("text").string()
-	if err != nil {
-		return err
-	}
-
-	if difference := describeTextDifference(file.Contents, text); difference != "" {
-		return fmt.Errorf("Expected result.contents[0].text to be the text of %s exactly, %q, got %q\nFirst difference: %s", file.Name, file.Contents, text, difference)
-	}
-
-	logger.Successf("resources/read returned the text of %s", file.Name)
 
 	// Cases: a server that reads any file:// URI it gets, or reports a missing resource with the wrong code.
 	unknownURIs := []struct {
@@ -192,4 +161,43 @@ func testListAndReadResources(harness *test_case_harness.TestCaseHarness) error 
 	}
 
 	return session.finish(true)
+}
+
+func expectReadResource(session *mcpSession, file textFile) error {
+	uri := fileURI(session.folder.filePath(file.Name))
+	response, err := session.request("resources/read", object("uri", uri))
+	if err != nil {
+		return err
+	}
+
+	result, err := response.expectResult("resources/read")
+	if err != nil {
+		return err
+	}
+
+	contents := result.get("contents")
+	contentItems, err := contents.array()
+	if err != nil {
+		return err
+	}
+
+	if len(contentItems) != 1 {
+		return fmt.Errorf("Expected result.contents to hold exactly 1 item, got %d: %s", len(contentItems), shortJSON(contentItems))
+	}
+
+	if err := contents.at(0).get("uri").equals(uri); err != nil {
+		return err
+	}
+
+	text, err := contents.at(0).get("text").string()
+	if err != nil {
+		return err
+	}
+
+	if difference := describeTextDifference(file.Contents, text); difference != "" {
+		return fmt.Errorf("Expected result.contents[0].text to be the text of %s exactly, %q, got %q\nFirst difference: %s", file.Name, file.Contents, text, difference)
+	}
+
+	session.logger.Successf("resources/read returned the text of %s", file.Name)
+	return nil
 }

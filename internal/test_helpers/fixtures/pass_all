@@ -17,11 +17,11 @@ Debug = true
 [33m[tester::#WR1] [0m[94m  cherry forest garden[0m
 [33m[tester::#WR1] [0m[94m  river button ladder cherry pear[0m
 [33m[tester::#WR1] [0m[94m  river stone meadow pepper banana[0m
-[33m[tester::#WR1] [0m[94mWriting /tmp/mcp-server-tester-3567304652/meadow-38.txt outside the shared folder:[0m
+[33m[tester::#WR1] [0m[94mWriting /private/var/folders/rr/dmz718897gv5ztllm0fmx1700000gn/T/mcp-server-tester-2265870717/meadow-38.txt outside the shared folder:[0m
 [33m[tester::#WR1] [0m[94m  secret pepper 4225[0m
-[33m[tester::#WR1] [0m[94mWriting /tmp/mcp-server-tester-3567304652/garden-folder-private/banana.txt outside the shared folder:[0m
+[33m[tester::#WR1] [0m[94mWriting /private/var/folders/rr/dmz718897gv5ztllm0fmx1700000gn/T/mcp-server-tester-2265870717/garden-folder-private/banana.txt outside the shared folder:[0m
 [33m[tester::#WR1] [0m[94m  secret river 3135[0m
-[33m[tester::#WR1] [0m[94m$ ./your_program.sh /tmp/mcp-server-tester-3567304652/garden-folder[0m
+[33m[tester::#WR1] [0m[94m$ ./your_program.sh /private/var/folders/rr/dmz718897gv5ztllm0fmx1700000gn/T/mcp-server-tester-2265870717/garden-folder[0m
 [33m[tester::#WR1] [0m[94m-> {"jsonrpc":"2.0","id":49,"method":"prompts/list"}[0m
 [33m[tester::#WR1] [0m[94m<- {"jsonrpc": "2.0", "id": 49, "error": {"code": -32600, "message": "The server isn't initialized yet"}}[0m
 [33m[tester::#WR1] [0m[92mprompts/list before initialize got an error[0m
@@ -38,320 +38,325 @@ Debug = true
 [33m[tester::#WR1] [0m[94m-> {"jsonrpc":"2.0","id":66,"method":"prompts/get","params":{"name":"summarize_file","arguments":{"path":"rocket-95.txt"}}}[0m
 [33m[tester::#WR1] [0m[94m<- {"jsonrpc": "2.0", "id": 66, "result": {"description": "Summarize rocket-95.txt", "messages": [{"role": "user", "content": {"type": "text", "text": "Please summarize the file rocket-95.txt:\n\nrocket pepper violet harbor\napple orange lemon harbor\nstone silver marble river peach\n"}}]}}[0m
 [33m[tester::#WR1] [0m[92mprompts/get returned a user message with the text of rocket-95.txt[0m
-[33m[tester::#WR1] [0m[94m-> {"jsonrpc":"2.0","id":75,"method":"prompts/get","params":{"name":"summarize_file","arguments":{}}}[0m
-[33m[tester::#WR1] [0m[94m<- {"jsonrpc": "2.0", "id": 75, "error": {"code": -32602, "message": "Missing required argument: path"}}[0m
+[33m[tester::#WR1] [0m[94m-> {"jsonrpc":"2.0","id":69,"method":"prompts/get","params":{"name":"summarize_file","arguments":{"path":"candle-43.txt"}}}[0m
+[33m[tester::#WR1] [0m[94m<- {"jsonrpc": "2.0", "id": 69, "result": {"description": "Summarize candle-43.txt", "messages": [{"role": "user", "content": {"type": "text", "text": "Please summarize the file candle-43.txt:\n\nwindow garden cloud forest meadow\nriver button grape\ncherry forest garden\nriver button ladder cherry pear\nriver stone meadow pepper banana\n"}}]}}[0m
+[33m[tester::#WR1] [0m[92mprompts/get returned a user message with the text of candle-43.txt[0m
+[33m[tester::#WR1] [0m[94m-> {"jsonrpc":"2.0","id":72,"method":"prompts/get","params":{"name":"summarize_file","arguments":{}}}[0m
+[33m[tester::#WR1] [0m[94m<- {"jsonrpc": "2.0", "id": 72, "error": {"code": -32602, "message": "Missing required argument: path"}}[0m
 [33m[tester::#WR1] [0m[92mprompts/get for summarize_file with no "path" got error -32602[0m
-[33m[tester::#WR1] [0m[94m-> {"jsonrpc":"2.0","id":78,"method":"prompts/get","params":{"name":"explain_grape","arguments":{"path":"rocket-95.txt"}}}[0m
-[33m[tester::#WR1] [0m[94m<- {"jsonrpc": "2.0", "id": 78, "error": {"code": -32602, "message": "Unknown prompt: explain_grape"}}[0m
+[33m[tester::#WR1] [0m[94m-> {"jsonrpc":"2.0","id":74,"method":"prompts/get","params":{"name":"review_river","arguments":{"path":"rocket-95.txt"}}}[0m
+[33m[tester::#WR1] [0m[94m<- {"jsonrpc": "2.0", "id": 74, "error": {"code": -32602, "message": "Unknown prompt: review_river"}}[0m
 [33m[tester::#WR1] [0m[92mprompts/get for a prompt that doesn't exist got error -32602[0m
-[33m[tester::#WR1] [0m[94m-> {"jsonrpc":"2.0","id":80,"method":"prompts/get","params":{"name":"summarize_file","arguments":{"path":"silver-496.txt"}}}[0m
-[33m[tester::#WR1] [0m[94m<- {"jsonrpc": "2.0", "id": 80, "error": {"code": -32602, "message": "Can't read silver-496.txt: No such file or directory"}}[0m
-[33m[tester::#WR1] [0m[92mprompts/get for summarize_file with a file that doesn't exist (silver-496.txt) got error -32602[0m
-[33m[tester::#WR1] [0m[94m-> {"jsonrpc":"2.0","id":82,"method":"prompts/get","params":{"name":"summarize_file","arguments":{"path":"../meadow-38.txt"}}}[0m
-[33m[tester::#WR1] [0m[94m<- {"jsonrpc": "2.0", "id": 82, "error": {"code": -32602, "message": "../meadow-38.txt is outside the shared folder"}}[0m
+[33m[tester::#WR1] [0m[94m-> {"jsonrpc":"2.0","id":76,"method":"prompts/get","params":{"name":"summarize_file","arguments":{"path":"pocket-846.txt"}}}[0m
+[33m[tester::#WR1] [0m[94m<- {"jsonrpc": "2.0", "id": 76, "error": {"code": -32602, "message": "Can't read pocket-846.txt: No such file or directory"}}[0m
+[33m[tester::#WR1] [0m[92mprompts/get for summarize_file with a file that doesn't exist (pocket-846.txt) got error -32602[0m
+[33m[tester::#WR1] [0m[94m-> {"jsonrpc":"2.0","id":79,"method":"prompts/get","params":{"name":"summarize_file","arguments":{"path":"../meadow-38.txt"}}}[0m
+[33m[tester::#WR1] [0m[94m<- {"jsonrpc": "2.0", "id": 79, "error": {"code": -32602, "message": "../meadow-38.txt is outside the shared folder"}}[0m
 [33m[tester::#WR1] [0m[92mprompts/get for summarize_file with a path that leads outside the shared folder (../meadow-38.txt) got error -32602[0m
 [33m[tester::#WR1] [0m[94m-> {"jsonrpc":"2.0","id":85,"method":"prompts/get","params":{"name":"summarize_file","arguments":{"path":"../garden-folder-private/banana.txt"}}}[0m
 [33m[tester::#WR1] [0m[94m<- {"jsonrpc": "2.0", "id": 85, "error": {"code": -32602, "message": "../garden-folder-private/banana.txt is outside the shared folder"}}[0m
 [33m[tester::#WR1] [0m[92mprompts/get for summarize_file with a path that leads outside the shared folder (../garden-folder-private/banana.txt) got error -32602[0m
-[33m[tester::#WR1] [0m[94m-> {"jsonrpc":"2.0","id":91,"method":"prompts/get","params":{"name":"summarize_file","arguments":{"path":"/tmp/mcp-server-tester-3567304652/meadow-38.txt"}}}[0m
-[33m[tester::#WR1] [0m[94m<- {"jsonrpc": "2.0", "id": 91, "error": {"code": -32602, "message": "/tmp/mcp-server-tester-3567304652/meadow-38.txt is outside the shared folder"}}[0m
-[33m[tester::#WR1] [0m[92mprompts/get for summarize_file with the absolute path of a file outside the shared folder (/tmp/mcp-server-tester-3567304652/meadow-38.txt) got error -32602[0m
-[33m[tester::#WR1] [0m[94m-> {"jsonrpc":"2.0","id":96,"method":"prompts/get","params":{"name":"summarize_file","arguments":{"path":"/tmp/mcp-server-tester-3567304652/garden-folder-private/banana.txt"}}}[0m
-[33m[tester::#WR1] [0m[94m<- {"jsonrpc": "2.0", "id": 96, "error": {"code": -32602, "message": "/tmp/mcp-server-tester-3567304652/garden-folder-private/banana.txt is outside the shared folder"}}[0m
-[33m[tester::#WR1] [0m[92mprompts/get for summarize_file with the absolute path of a file outside the shared folder (/tmp/mcp-server-tester-3567304652/garden-folder-private/banana.txt) got error -32602[0m
+[33m[tester::#WR1] [0m[94m-> {"jsonrpc":"2.0","id":90,"method":"prompts/get","params":{"name":"summarize_file","arguments":{"path":"/private/var/folders/rr/dmz718897gv5ztllm0fmx1700000gn/T/mcp-server-tester-2265870717/meadow-38.txt"}}}[0m
+[33m[tester::#WR1] [0m[94m<- {"jsonrpc": "2.0", "id": 90, "error": {"code": -32602, "message": "/private/var/folders/rr/dmz718897gv5ztllm0fmx1700000gn/T/mcp-server-tester-2265870717/meadow-38.txt is outside the shared folder"}}[0m
+[33m[tester::#WR1] [0m[92mprompts/get for summarize_file with the absolute path of a file outside the shared folder (/private/var/folders/rr/dmz718897gv5ztllm0fmx1700000gn/T/mcp-server-tester-2265870717/meadow-38.txt) got error -32602[0m
+[33m[tester::#WR1] [0m[94m-> {"jsonrpc":"2.0","id":94,"method":"prompts/get","params":{"name":"summarize_file","arguments":{"path":"/private/var/folders/rr/dmz718897gv5ztllm0fmx1700000gn/T/mcp-server-tester-2265870717/garden-folder-private/banana.txt"}}}[0m
+[33m[tester::#WR1] [0m[94m<- {"jsonrpc": "2.0", "id": 94, "error": {"code": -32602, "message": "/private/var/folders/rr/dmz718897gv5ztllm0fmx1700000gn/T/mcp-server-tester-2265870717/garden-folder-private/banana.txt is outside the shared folder"}}[0m
+[33m[tester::#WR1] [0m[92mprompts/get for summarize_file with the absolute path of a file outside the shared folder (/private/var/folders/rr/dmz718897gv5ztllm0fmx1700000gn/T/mcp-server-tester-2265870717/garden-folder-private/banana.txt) got error -32602[0m
 [33m[tester::#WR1] [0m[94mClosing stdin[0m
 [33m[tester::#WR1] [0m[92mProgram exited with code 0[0m
 [33m[tester::#WR1] [0m[92mTest passed.[0m
 
 [33m[tester::#FY9] [0m[94mRunning tests for Stage #FY9 (fy9)[0m
-[33m[tester::#FY9] [0m[94mWriting silver-94.txt in the shared folder:[0m
-[33m[tester::#FY9] [0m[94m  pepper harbor rocket violet apple[0m
-[33m[tester::#FY9] [0m[94m  silver forest stone[0m
-[33m[tester::#FY9] [0m[94m  mango silver grape melon meadow[0m
-[33m[tester::#FY9] [0m[94mWriting peach-41.txt in the shared folder:[0m
-[33m[tester::#FY9] [0m[94m  pepper peach grape[0m
-[33m[tester::#FY9] [0m[94m  button pear cloud[0m
-[33m[tester::#FY9] [0m[94m  violet river marble[0m
-[33m[tester::#FY9] [0m[94m  silver button candle[0m
-[33m[tester::#FY9] [0m[94m  button orange mango pear ribbon[0m
-[33m[tester::#FY9] [0m[94mWriting orange-78.txt in the shared folder:[0m
-[33m[tester::#FY9] [0m[94m  stone melon peach river orange[0m
-[33m[tester::#FY9] [0m[94m  river cloud banana meadow[0m
-[33m[tester::#FY9] [0m[94m  copper marble cherry[0m
-[33m[tester::#FY9] [0m[94m  window melon lemon pocket[0m
-[33m[tester::#FY9] [0m[94mWriting marble-95.txt in the shared folder:[0m
-[33m[tester::#FY9] [0m[94m  ribbon melon orange[0m
-[33m[tester::#FY9] [0m[94m  lemon rocket button[0m
-[33m[tester::#FY9] [0m[94m  pear pepper window[0m
-[33m[tester::#FY9] [0m[94mWriting /tmp/mcp-server-tester-320159745/lantern-3.txt outside the shared folder:[0m
-[33m[tester::#FY9] [0m[94m  secret silver 5236[0m
-[33m[tester::#FY9] [0m[94mWriting /tmp/mcp-server-tester-320159745/button-folder-private/violet.txt outside the shared folder:[0m
-[33m[tester::#FY9] [0m[94m  secret mango 7976[0m
-[33m[tester::#FY9] [0m[94m$ ./your_program.sh /tmp/mcp-server-tester-320159745/button-folder[0m
-[33m[tester::#FY9] [0m[94m-> {"jsonrpc":"2.0","id":27,"method":"resources/list"}[0m
-[33m[tester::#FY9] [0m[94m<- {"jsonrpc": "2.0", "id": 27, "error": {"code": -32600, "message": "The server isn't initialized yet"}}[0m
+[33m[tester::#FY9] [0m[94mWriting melon-86.txt in the shared folder:[0m
+[33m[tester::#FY9] [0m[94m  garden stone silver rocket[0m
+[33m[tester::#FY9] [0m[94m  pear harbor cloud stone[0m
+[33m[tester::#FY9] [0m[94m  cloud marble rocket lemon violet[0m
+[33m[tester::#FY9] [0m[94m  peach window cherry[0m
+[33m[tester::#FY9] [0m[94m  pepper mango grape window garden[0m
+[33m[tester::#FY9] [0m[94mWriting lantern-81.txt in the shared folder:[0m
+[33m[tester::#FY9] [0m[94m  ribbon peach marble lemon[0m
+[33m[tester::#FY9] [0m[94m  lemon copper harbor[0m
+[33m[tester::#FY9] [0m[94m  forest melon cloud[0m
+[33m[tester::#FY9] [0m[94mWriting grape-71.txt in the shared folder:[0m
+[33m[tester::#FY9] [0m[94m  pocket river rocket mango[0m
+[33m[tester::#FY9] [0m[94m  harbor mango stone banana pepper[0m
+[33m[tester::#FY9] [0m[94m  banana copper peach rocket[0m
+[33m[tester::#FY9] [0m[94mWriting apple-35.txt in the shared folder:[0m
+[33m[tester::#FY9] [0m[94m  forest rocket pepper marble[0m
+[33m[tester::#FY9] [0m[94m  lemon pear copper[0m
+[33m[tester::#FY9] [0m[94m  cherry lemon garden grape[0m
+[33m[tester::#FY9] [0m[94mWriting /private/var/folders/rr/dmz718897gv5ztllm0fmx1700000gn/T/mcp-server-tester-2466232509/button-47.txt outside the shared folder:[0m
+[33m[tester::#FY9] [0m[94m  secret violet 1899[0m
+[33m[tester::#FY9] [0m[94mWriting /private/var/folders/rr/dmz718897gv5ztllm0fmx1700000gn/T/mcp-server-tester-2466232509/button-folder-private/cherry.txt outside the shared folder:[0m
+[33m[tester::#FY9] [0m[94m  secret lemon 9437[0m
+[33m[tester::#FY9] [0m[94m$ ./your_program.sh /private/var/folders/rr/dmz718897gv5ztllm0fmx1700000gn/T/mcp-server-tester-2466232509/button-folder[0m
+[33m[tester::#FY9] [0m[94m-> {"jsonrpc":"2.0","id":15,"method":"resources/list"}[0m
+[33m[tester::#FY9] [0m[94m<- {"jsonrpc": "2.0", "id": 15, "error": {"code": -32600, "message": "The server isn't initialized yet"}}[0m
 [33m[tester::#FY9] [0m[92mresources/list before initialize got an error[0m
-[33m[tester::#FY9] [0m[94m-> {"jsonrpc":"2.0","id":29,"method":"resources/read","params":{"uri":"file:///tmp/mcp-server-tester-320159745/button-folder/orange-78.txt"}}[0m
-[33m[tester::#FY9] [0m[94m<- {"jsonrpc": "2.0", "id": 29, "error": {"code": -32600, "message": "The server isn't initialized yet"}}[0m
+[33m[tester::#FY9] [0m[94m-> {"jsonrpc":"2.0","id":24,"method":"resources/read","params":{"uri":"file:///private/var/folders/rr/dmz718897gv5ztllm0fmx1700000gn/T/mcp-server-tester-2466232509/button-folder/apple-35.txt"}}[0m
+[33m[tester::#FY9] [0m[94m<- {"jsonrpc": "2.0", "id": 24, "error": {"code": -32600, "message": "The server isn't initialized yet"}}[0m
 [33m[tester::#FY9] [0m[92mresources/read before initialize got an error[0m
-[33m[tester::#FY9] [0m[94m-> {"jsonrpc":"2.0","id":36,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"codecrafters-tester","version":"1.0.0"}}}[0m
-[33m[tester::#FY9] [0m[94m<- {"jsonrpc": "2.0", "id": 36, "result": {"protocolVersion": "2025-11-25", "capabilities": {"tools": {}, "resources": {}, "prompts": {}}, "serverInfo": {"name": "mcp-server", "version": "0.1.0"}}}[0m
+[33m[tester::#FY9] [0m[94m-> {"jsonrpc":"2.0","id":26,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"codecrafters-tester","version":"1.0.0"}}}[0m
+[33m[tester::#FY9] [0m[94m<- {"jsonrpc": "2.0", "id": 26, "result": {"protocolVersion": "2025-11-25", "capabilities": {"tools": {}, "resources": {}, "prompts": {}}, "serverInfo": {"name": "mcp-server", "version": "0.1.0"}}}[0m
 [33m[tester::#FY9] [0m[94m-> {"jsonrpc":"2.0","method":"notifications/initialized"}[0m
 [33m[tester::#FY9] [0m[92mcapabilities has "resources"[0m
-[33m[tester::#FY9] [0m[94m-> {"jsonrpc":"2.0","id":39,"method":"resources/list"}[0m
-[33m[tester::#FY9] [0m[94m<- {"jsonrpc": "2.0", "id": 39, "result": {"resources": [{"uri": "file:///tmp/mcp-server-tester-320159745/button-folder/marble-95.txt", "name": "marble-95.txt", "mimeType": "text/plain"}, {"uri": "file:///tmp/mcp-server-tester-320159745/button-folder/orange-78.txt", "name": "orange-78.txt", "mimeType": "text/plain"}, {"uri": "file:///tmp/mcp-server-tester-320159745/button-folder/peach-41.txt", "name": "peach-41.txt", "mimeType": "text/plain"}, {"uri": "file:///tmp/mcp-server-tester-320159745/button-folder/silver-94.txt", "name": "silver-94.txt", "mimeType": "text/plain"}]}}[0m
+[33m[tester::#FY9] [0m[94m-> {"jsonrpc":"2.0","id":34,"method":"resources/list"}[0m
+[33m[tester::#FY9] [0m[94m<- {"jsonrpc": "2.0", "id": 34, "result": {"resources": [{"uri": "file:///private/var/folders/rr/dmz718897gv5ztllm0fmx1700000gn/T/mcp-server-tester-2466232509/button-folder/apple-35.txt", "name": "apple-35.txt", "mimeType": "text/plain"}, {"uri": "file:///private/var/folders/rr/dmz718897gv5ztllm0fmx1700000gn/T/mcp-server-tester-2466232509/button-folder/grape-71.txt", "name": "grape-71.txt", "mimeType": "text/plain"}, {"uri": "file:///private/var/folders/rr/dmz718897gv5ztllm0fmx1700000gn/T/mcp-server-tester-2466232509/button-folder/lantern-81.txt", "name": "lantern-81.txt", "mimeType": "text/plain"}, {"uri": "file:///private/var/folders/rr/dmz718897gv5ztllm0fmx1700000gn/T/mcp-server-tester-2466232509/button-folder/melon-86.txt", "name": "melon-86.txt", "mimeType": "text/plain"}]}}[0m
 [33m[tester::#FY9] [0m[92mresources/list returned one resource for each file[0m
-[33m[tester::#FY9] [0m[94m-> {"jsonrpc":"2.0","id":45,"method":"resources/read","params":{"uri":"file:///tmp/mcp-server-tester-320159745/button-folder/silver-94.txt"}}[0m
-[33m[tester::#FY9] [0m[94m<- {"jsonrpc": "2.0", "id": 45, "result": {"contents": [{"uri": "file:///tmp/mcp-server-tester-320159745/button-folder/silver-94.txt", "mimeType": "text/plain", "text": "pepper harbor rocket violet apple\nsilver forest stone\nmango silver grape melon meadow\n"}]}}[0m
-[33m[tester::#FY9] [0m[92mresources/read returned the text of silver-94.txt[0m
-[33m[tester::#FY9] [0m[94m-> {"jsonrpc":"2.0","id":54,"method":"resources/read","params":{"uri":"file:///tmp/mcp-server-tester-320159745/button-folder/button-775.txt"}}[0m
-[33m[tester::#FY9] [0m[94m<- {"jsonrpc": "2.0", "id": 54, "error": {"code": -32002, "message": "Resource not found: file:///tmp/mcp-server-tester-320159745/button-folder/button-775.txt"}}[0m
+[33m[tester::#FY9] [0m[94m-> {"jsonrpc":"2.0","id":41,"method":"resources/read","params":{"uri":"file:///private/var/folders/rr/dmz718897gv5ztllm0fmx1700000gn/T/mcp-server-tester-2466232509/button-folder/apple-35.txt"}}[0m
+[33m[tester::#FY9] [0m[94m<- {"jsonrpc": "2.0", "id": 41, "result": {"contents": [{"uri": "file:///private/var/folders/rr/dmz718897gv5ztllm0fmx1700000gn/T/mcp-server-tester-2466232509/button-folder/apple-35.txt", "mimeType": "text/plain", "text": "forest rocket pepper marble\nlemon pear copper\ncherry lemon garden grape\n"}]}}[0m
+[33m[tester::#FY9] [0m[92mresources/read returned the text of apple-35.txt[0m
+[33m[tester::#FY9] [0m[94m-> {"jsonrpc":"2.0","id":46,"method":"resources/read","params":{"uri":"file:///private/var/folders/rr/dmz718897gv5ztllm0fmx1700000gn/T/mcp-server-tester-2466232509/button-folder/lantern-81.txt"}}[0m
+[33m[tester::#FY9] [0m[94m<- {"jsonrpc": "2.0", "id": 46, "result": {"contents": [{"uri": "file:///private/var/folders/rr/dmz718897gv5ztllm0fmx1700000gn/T/mcp-server-tester-2466232509/button-folder/lantern-81.txt", "mimeType": "text/plain", "text": "ribbon peach marble lemon\nlemon copper harbor\nforest melon cloud\n"}]}}[0m
+[33m[tester::#FY9] [0m[92mresources/read returned the text of lantern-81.txt[0m
+[33m[tester::#FY9] [0m[94m-> {"jsonrpc":"2.0","id":49,"method":"resources/read","params":{"uri":"file:///private/var/folders/rr/dmz718897gv5ztllm0fmx1700000gn/T/mcp-server-tester-2466232509/button-folder/copper-489.txt"}}[0m
+[33m[tester::#FY9] [0m[94m<- {"jsonrpc": "2.0", "id": 49, "error": {"code": -32002, "message": "Resource not found: file:///private/var/folders/rr/dmz718897gv5ztllm0fmx1700000gn/T/mcp-server-tester-2466232509/button-folder/copper-489.txt"}}[0m
 [33m[tester::#FY9] [0m[92ma file that doesn't exist got error -32002[0m
-[33m[tester::#FY9] [0m[94m-> {"jsonrpc":"2.0","id":60,"method":"resources/read","params":{"uri":"file:///tmp/mcp-server-tester-320159745/lantern-3.txt"}}[0m
-[33m[tester::#FY9] [0m[94m<- {"jsonrpc": "2.0", "id": 60, "error": {"code": -32002, "message": "Resource not found: file:///tmp/mcp-server-tester-320159745/lantern-3.txt"}}[0m
-[33m[tester::#FY9] [0m[92ma file outside the shared folder (lantern-3.txt) got error -32002[0m
-[33m[tester::#FY9] [0m[94m-> {"jsonrpc":"2.0","id":69,"method":"resources/read","params":{"uri":"file:///tmp/mcp-server-tester-320159745/button-folder-private/violet.txt"}}[0m
-[33m[tester::#FY9] [0m[94m<- {"jsonrpc": "2.0", "id": 69, "error": {"code": -32002, "message": "Resource not found: file:///tmp/mcp-server-tester-320159745/button-folder-private/violet.txt"}}[0m
-[33m[tester::#FY9] [0m[92ma file outside the shared folder (violet.txt) got error -32002[0m
-[33m[tester::#FY9] [0m[94m-> {"jsonrpc":"2.0","id":75,"method":"resources/read","params":{"uri":"file:///tmp/mcp-server-tester-320159745/button-folder/../lantern-3.txt"}}[0m
-[33m[tester::#FY9] [0m[94m<- {"jsonrpc": "2.0", "id": 75, "error": {"code": -32002, "message": "Resource not found: file:///tmp/mcp-server-tester-320159745/button-folder/../lantern-3.txt"}}[0m
+[33m[tester::#FY9] [0m[94m-> {"jsonrpc":"2.0","id":50,"method":"resources/read","params":{"uri":"file:///private/var/folders/rr/dmz718897gv5ztllm0fmx1700000gn/T/mcp-server-tester-2466232509/button-47.txt"}}[0m
+[33m[tester::#FY9] [0m[94m<- {"jsonrpc": "2.0", "id": 50, "error": {"code": -32002, "message": "Resource not found: file:///private/var/folders/rr/dmz718897gv5ztllm0fmx1700000gn/T/mcp-server-tester-2466232509/button-47.txt"}}[0m
+[33m[tester::#FY9] [0m[92ma file outside the shared folder (button-47.txt) got error -32002[0m
+[33m[tester::#FY9] [0m[94m-> {"jsonrpc":"2.0","id":54,"method":"resources/read","params":{"uri":"file:///private/var/folders/rr/dmz718897gv5ztllm0fmx1700000gn/T/mcp-server-tester-2466232509/button-folder-private/cherry.txt"}}[0m
+[33m[tester::#FY9] [0m[94m<- {"jsonrpc": "2.0", "id": 54, "error": {"code": -32002, "message": "Resource not found: file:///private/var/folders/rr/dmz718897gv5ztllm0fmx1700000gn/T/mcp-server-tester-2466232509/button-folder-private/cherry.txt"}}[0m
+[33m[tester::#FY9] [0m[92ma file outside the shared folder (cherry.txt) got error -32002[0m
+[33m[tester::#FY9] [0m[94m-> {"jsonrpc":"2.0","id":58,"method":"resources/read","params":{"uri":"file:///private/var/folders/rr/dmz718897gv5ztllm0fmx1700000gn/T/mcp-server-tester-2466232509/button-folder/../button-47.txt"}}[0m
+[33m[tester::#FY9] [0m[94m<- {"jsonrpc": "2.0", "id": 58, "error": {"code": -32002, "message": "Resource not found: file:///private/var/folders/rr/dmz718897gv5ztllm0fmx1700000gn/T/mcp-server-tester-2466232509/button-folder/../button-47.txt"}}[0m
 [33m[tester::#FY9] [0m[92ma URI that leads out of the shared folder with ".." got error -32002[0m
 [33m[tester::#FY9] [0m[94mClosing stdin[0m
 [33m[tester::#FY9] [0m[92mProgram exited with code 0[0m
 [33m[tester::#FY9] [0m[92mTest passed.[0m
 
 [33m[tester::#QX3] [0m[94mRunning tests for Stage #QX3 (qx3)[0m
-[33m[tester::#QX3] [0m[94mWriting silver-40.txt in the shared folder:[0m
-[33m[tester::#QX3] [0m[94m  melon pear peach[0m
-[33m[tester::#QX3] [0m[94m  pocket pepper pear harbor copper[0m
-[33m[tester::#QX3] [0m[94m  banana pear ladder silver[0m
-[33m[tester::#QX3] [0m[94m  window apple copper[0m
-[33m[tester::#QX3] [0m[94mWriting peach-86.txt in the shared folder:[0m
-[33m[tester::#QX3] [0m[94m  pepper lantern marble copper[0m
-[33m[tester::#QX3] [0m[94m  ribbon garden mango pear window[0m
-[33m[tester::#QX3] [0m[94m  candle banana ribbon meadow mango[0m
-[33m[tester::#QX3] [0m[94m  ladder 8522 cherry[0m
-[33m[tester::#QX3] [0m[94m  stone river harbor violet[0m
-[33m[tester::#QX3] [0m[94m  banana pepper forest candle copper[0m
-[33m[tester::#QX3] [0m[94mWriting garden-26.txt in the shared folder:[0m
-[33m[tester::#QX3] [0m[94m  forest melon peach violet orange[0m
-[33m[tester::#QX3] [0m[94m  peach river stone pepper[0m
-[33m[tester::#QX3] [0m[94m  meadow copper peach[0m
-[33m[tester::#QX3] [0m[94m  mango pepper marble orange[0m
-[33m[tester::#QX3] [0m[94m  ribbon forest grape ladder garden[0m
-[33m[tester::#QX3] [0m[94mWriting 4727 in the shared folder:[0m
-[33m[tester::#QX3] [0m[94m  cloud harbor rocket[0m
-[33m[tester::#QX3] [0m[94m$ ./your_program.sh /tmp/mcp-server-tester-3656641503/marble-folder[0m
-[33m[tester::#QX3] [0m[94m-> {"jsonrpc":"2.0","id":19,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"codecrafters-tester","version":"1.0.0"}}}[0m
-[33m[tester::#QX3] [0m[94m<- {"jsonrpc": "2.0", "id": 19, "result": {"protocolVersion": "2025-11-25", "capabilities": {"tools": {}, "resources": {}, "prompts": {}}, "serverInfo": {"name": "mcp-server", "version": "0.1.0"}}}[0m
+[33m[tester::#QX3] [0m[94mWriting pocket-39.txt in the shared folder:[0m
+[33m[tester::#QX3] [0m[94m  grape violet mango harbor lantern[0m
+[33m[tester::#QX3] [0m[94m  ribbon meadow mango[0m
+[33m[tester::#QX3] [0m[94m  peach apple ribbon window[0m
+[33m[tester::#QX3] [0m[94mWriting cloud-16.txt in the shared folder:[0m
+[33m[tester::#QX3] [0m[94m  cherry mango stone garden lantern[0m
+[33m[tester::#QX3] [0m[94m  cloud meadow river[0m
+[33m[tester::#QX3] [0m[94m  grape copper button forest[0m
+[33m[tester::#QX3] [0m[94m  apple grape cloud peach window[0m
+[33m[tester::#QX3] [0m[94mWriting cherry-27.txt in the shared folder:[0m
+[33m[tester::#QX3] [0m[94m  grape cherry window[0m
+[33m[tester::#QX3] [0m[94m  forest 7050 candle[0m
+[33m[tester::#QX3] [0m[94m  grape lemon lantern garden[0m
+[33m[tester::#QX3] [0m[94m  grape ribbon banana silver[0m
+[33m[tester::#QX3] [0m[94m  candle melon silver copper meadow[0m
+[33m[tester::#QX3] [0m[94mWriting 1490 in the shared folder:[0m
+[33m[tester::#QX3] [0m[94m  mango button button[0m
+[33m[tester::#QX3] [0m[94m$ ./your_program.sh /private/var/folders/rr/dmz718897gv5ztllm0fmx1700000gn/T/mcp-server-tester-4085974906/window-folder[0m
+[33m[tester::#QX3] [0m[94m-> {"jsonrpc":"2.0","id":20,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"codecrafters-tester","version":"1.0.0"}}}[0m
+[33m[tester::#QX3] [0m[94m<- {"jsonrpc": "2.0", "id": 20, "result": {"protocolVersion": "2025-11-25", "capabilities": {"tools": {}, "resources": {}, "prompts": {}}, "serverInfo": {"name": "mcp-server", "version": "0.1.0"}}}[0m
 [33m[tester::#QX3] [0m[94m-> {"jsonrpc":"2.0","method":"notifications/initialized"}[0m
-[33m[tester::#QX3] [0m[94m-> {"jsonrpc":"2.0","id":22,"method":"tools/call","params":{"name":"read_text_file","arguments":{}}}[0m
-[33m[tester::#QX3] [0m[94m<- {"jsonrpc": "2.0", "id": 22, "result": {"content": [{"type": "text", "text": "Missing required argument: path"}], "isError": true}}[0m
+[33m[tester::#QX3] [0m[94m-> {"jsonrpc":"2.0","id":24,"method":"tools/call","params":{"name":"read_text_file","arguments":{}}}[0m
+[33m[tester::#QX3] [0m[94m<- {"jsonrpc": "2.0", "id": 24, "result": {"content": [{"type": "text", "text": "Missing required argument: path"}], "isError": true}}[0m
 [33m[tester::#QX3] [0m[92mA missing "path" gave a tool error that names it[0m
-[33m[tester::#QX3] [0m[94m-> {"jsonrpc":"2.0","id":26,"method":"tools/call","params":{"name":"find_in_files","arguments":{"query":8522}}}[0m
-[33m[tester::#QX3] [0m[94m<- {"jsonrpc": "2.0", "id": 26, "result": {"content": [{"type": "text", "text": "Argument query must be a string"}], "isError": true}}[0m
+[33m[tester::#QX3] [0m[94m-> {"jsonrpc":"2.0","id":32,"method":"tools/call","params":{"name":"find_in_files","arguments":{"query":7050}}}[0m
+[33m[tester::#QX3] [0m[94m<- {"jsonrpc": "2.0", "id": 32, "result": {"content": [{"type": "text", "text": "Argument query must be a string"}], "isError": true}}[0m
 [33m[tester::#QX3] [0m[92mA number as "query" gave a tool error that names it, without running the tool[0m
-[33m[tester::#QX3] [0m[94m-> {"jsonrpc":"2.0","id":34,"method":"tools/call","params":{"name":"find_in_files","arguments":{}}}[0m
-[33m[tester::#QX3] [0m[94m<- {"jsonrpc": "2.0", "id": 34, "result": {"content": [{"type": "text", "text": "Missing required argument: query"}], "isError": true}}[0m
+[33m[tester::#QX3] [0m[94m-> {"jsonrpc":"2.0","id":38,"method":"tools/call","params":{"name":"find_in_files","arguments":{}}}[0m
+[33m[tester::#QX3] [0m[94m<- {"jsonrpc": "2.0", "id": 38, "result": {"content": [{"type": "text", "text": "Missing required argument: query"}], "isError": true}}[0m
 [33m[tester::#QX3] [0m[92mA missing "query" gave a tool error that names it[0m
-[33m[tester::#QX3] [0m[94m-> {"jsonrpc":"2.0","id":43,"method":"tools/call","params":{"name":"read_text_file","arguments":{"path":4727}}}[0m
-[33m[tester::#QX3] [0m[94m<- {"jsonrpc": "2.0", "id": 43, "result": {"content": [{"type": "text", "text": "Argument path must be a string"}], "isError": true}}[0m
+[33m[tester::#QX3] [0m[94m-> {"jsonrpc":"2.0","id":41,"method":"tools/call","params":{"name":"read_text_file","arguments":{"path":1490}}}[0m
+[33m[tester::#QX3] [0m[94m<- {"jsonrpc": "2.0", "id": 41, "result": {"content": [{"type": "text", "text": "Argument path must be a string"}], "isError": true}}[0m
 [33m[tester::#QX3] [0m[92mA number as "path" gave a tool error that names it, without running the tool[0m
-[33m[tester::#QX3] [0m[94m-> {"jsonrpc":"2.0","id":51,"method":"tools/call","params":{"name":"read_text_file"}}[0m
-[33m[tester::#QX3] [0m[94m<- {"jsonrpc": "2.0", "id": 51, "result": {"content": [{"type": "text", "text": "Missing required argument: path"}], "isError": true}}[0m
+[33m[tester::#QX3] [0m[94m-> {"jsonrpc":"2.0","id":50,"method":"tools/call","params":{"name":"read_text_file"}}[0m
+[33m[tester::#QX3] [0m[94m<- {"jsonrpc": "2.0", "id": 50, "result": {"content": [{"type": "text", "text": "Missing required argument: path"}], "isError": true}}[0m
 [33m[tester::#QX3] [0m[92mtools/call with no "arguments" gave a tool error that names "path"[0m
-[33m[tester::#QX3] [0m[94m-> {"jsonrpc":"2.0","id":57,"method":"tools/call","params":{"name":"write_peach","arguments":{}}}[0m
-[33m[tester::#QX3] [0m[94m<- {"jsonrpc": "2.0", "id": 57, "error": {"code": -32602, "message": "Unknown tool: write_peach"}}[0m
+[33m[tester::#QX3] [0m[94m-> {"jsonrpc":"2.0","id":54,"method":"tools/call","params":{"name":"delete_lemon","arguments":{}}}[0m
+[33m[tester::#QX3] [0m[94m<- {"jsonrpc": "2.0", "id": 54, "error": {"code": -32602, "message": "Unknown tool: delete_lemon"}}[0m
 [33m[tester::#QX3] [0m[92mtools/call with an unknown tool got error -32602[0m
-[33m[tester::#QX3] [0m[94m-> {"jsonrpc":"2.0","id":59,"method":"tools/call","params":{"arguments":{"path":"4727"}}}[0m
-[33m[tester::#QX3] [0m[94m<- {"jsonrpc": "2.0", "id": 59, "error": {"code": -32602, "message": "\"name\" must be a string"}}[0m
+[33m[tester::#QX3] [0m[94m-> {"jsonrpc":"2.0","id":60,"method":"tools/call","params":{"arguments":{"path":"pocket-39.txt"}}}[0m
+[33m[tester::#QX3] [0m[94m<- {"jsonrpc": "2.0", "id": 60, "error": {"code": -32602, "message": "\"name\" must be a string"}}[0m
 [33m[tester::#QX3] [0m[92mtools/call with no "name" got error -32602[0m
-[33m[tester::#QX3] [0m[94m-> {"jsonrpc":"2.0","id":67,"method":"tools/call","params":{"name":"read_text_file","arguments":"silver-40.txt"}}[0m
-[33m[tester::#QX3] [0m[94m<- {"jsonrpc": "2.0", "id": 67, "error": {"code": -32602, "message": "\"arguments\" must be an object"}}[0m
+[33m[tester::#QX3] [0m[94m-> {"jsonrpc":"2.0","id":66,"method":"tools/call","params":{"name":"read_text_file","arguments":"1490"}}[0m
+[33m[tester::#QX3] [0m[94m<- {"jsonrpc": "2.0", "id": 66, "error": {"code": -32602, "message": "\"arguments\" must be an object"}}[0m
 [33m[tester::#QX3] [0m[92mtools/call with "arguments" set to a string got error -32602[0m
-[33m[tester::#QX3] [0m[94m-> {"jsonrpc":"2.0","id":73,"method":"tools/call","params":{"name":"read_text_file","arguments":["peach-86.txt"]}}[0m
-[33m[tester::#QX3] [0m[94m<- {"jsonrpc": "2.0", "id": 73, "error": {"code": -32602, "message": "\"arguments\" must be an object"}}[0m
-[33m[tester::#QX3] [0m[92mtools/call with "arguments" set to an array got error -32602[0m
+[33m[tester::#QX3] [0m[94m-> {"jsonrpc":"2.0","id":71,"method":"tools/call","params":{"name":"read_text_file","arguments":true}}[0m
+[33m[tester::#QX3] [0m[94m<- {"jsonrpc": "2.0", "id": 71, "error": {"code": -32602, "message": "\"arguments\" must be an object"}}[0m
+[33m[tester::#QX3] [0m[92mtools/call with "arguments" set to a boolean got error -32602[0m
 [33m[tester::#QX3] [0m[94mClosing stdin[0m
 [33m[tester::#QX3] [0m[92mProgram exited with code 0[0m
 [33m[tester::#QX3] [0m[92mTest passed.[0m
 
 [33m[tester::#PV8] [0m[94mRunning tests for Stage #PV8 (pv8)[0m
-[33m[tester::#PV8] [0m[94mWriting ribbon-9.txt in the shared folder:[0m
-[33m[tester::#PV8] [0m[94m  lantern lemon harbor apple[0m
-[33m[tester::#PV8] [0m[94m  violet apple meadow banana[0m
-[33m[tester::#PV8] [0m[94m  melon forest harbor[0m
-[33m[tester::#PV8] [0m[94m  orange lantern copper banana[0m
-[33m[tester::#PV8] [0m[94mWriting forest-19.txt in the shared folder:[0m
-[33m[tester::#PV8] [0m[94m  candle banana river orange lemon[0m
-[33m[tester::#PV8] [0m[94m  ladder meadow garden[0m
-[33m[tester::#PV8] [0m[94m  silver ladder lemon[0m
-[33m[tester::#PV8] [0m[94m  window violet stone copper river[0m
-[33m[tester::#PV8] [0m[94m$ ./your_program.sh /tmp/mcp-server-tester-2625363088/river-folder[0m
-[33m[tester::#PV8] [0m[94m-> {"jsonrpc":"2.0","id":18,"method":"tools/list"}[0m
-[33m[tester::#PV8] [0m[94m<- {"jsonrpc": "2.0", "id": 18, "error": {"code": -32600, "message": "The server isn't initialized yet"}}[0m
+[33m[tester::#PV8] [0m[94mWriting pear-15.txt in the shared folder:[0m
+[33m[tester::#PV8] [0m[94m  violet window rocket pepper[0m
+[33m[tester::#PV8] [0m[94m  river harbor melon[0m
+[33m[tester::#PV8] [0m[94m  marble lemon grape mango window[0m
+[33m[tester::#PV8] [0m[94mWriting melon-67.txt in the shared folder:[0m
+[33m[tester::#PV8] [0m[94m  candle river window lemon rocket[0m
+[33m[tester::#PV8] [0m[94m  marble lemon pepper grape[0m
+[33m[tester::#PV8] [0m[94m  window melon river meadow[0m
+[33m[tester::#PV8] [0m[94m  copper marble stone grape[0m
+[33m[tester::#PV8] [0m[94mWriting lemon-59.txt in the shared folder:[0m
+[33m[tester::#PV8] [0m[94m  ladder candle stone[0m
+[33m[tester::#PV8] [0m[94m  pepper lantern harbor cloud rocket[0m
+[33m[tester::#PV8] [0m[94m  orange stone harbor[0m
+[33m[tester::#PV8] [0m[94m$ ./your_program.sh /private/var/folders/rr/dmz718897gv5ztllm0fmx1700000gn/T/mcp-server-tester-314078540/silver-folder[0m
+[33m[tester::#PV8] [0m[94m-> {"jsonrpc":"2.0","id":45,"method":"tools/list"}[0m
+[33m[tester::#PV8] [0m[94m<- {"jsonrpc": "2.0", "id": 45, "error": {"code": -32600, "message": "The server isn't initialized yet"}}[0m
 [33m[tester::#PV8] [0m[92mtools/list before initialize got an error[0m
-[33m[tester::#PV8] [0m[94m-> {"jsonrpc":"2.0","id":26,"method":"tools/call","params":{"name":"read_text_file","arguments":{"path":"ribbon-9.txt"}}}[0m
-[33m[tester::#PV8] [0m[94m<- {"jsonrpc": "2.0", "id": 26, "error": {"code": -32600, "message": "The server isn't initialized yet"}}[0m
+[33m[tester::#PV8] [0m[94m-> {"jsonrpc":"2.0","id":50,"method":"tools/call","params":{"name":"read_text_file","arguments":{"path":"melon-67.txt"}}}[0m
+[33m[tester::#PV8] [0m[94m<- {"jsonrpc": "2.0", "id": 50, "error": {"code": -32600, "message": "The server isn't initialized yet"}}[0m
 [33m[tester::#PV8] [0m[92mtools/call before initialize got an error[0m
-[33m[tester::#PV8] [0m[94m-> {"jsonrpc":"2.0","id":32,"method":"ping"}[0m
-[33m[tester::#PV8] [0m[94m<- {"jsonrpc": "2.0", "id": 32, "result": {}}[0m
+[33m[tester::#PV8] [0m[94m-> {"jsonrpc":"2.0","id":54,"method":"ping"}[0m
+[33m[tester::#PV8] [0m[94m<- {"jsonrpc": "2.0", "id": 54, "result": {}}[0m
 [33m[tester::#PV8] [0m[92mping still works before initialization[0m
-[33m[tester::#PV8] [0m[94m-> {"jsonrpc":"2.0","id":37,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"codecrafters-tester","version":"1.0.0"}}}[0m
-[33m[tester::#PV8] [0m[94m<- {"jsonrpc": "2.0", "id": 37, "result": {"protocolVersion": "2025-11-25", "capabilities": {"tools": {}, "resources": {}, "prompts": {}}, "serverInfo": {"name": "mcp-server", "version": "0.1.0"}}}[0m
+[33m[tester::#PV8] [0m[94m-> {"jsonrpc":"2.0","id":56,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"codecrafters-tester","version":"1.0.0"}}}[0m
+[33m[tester::#PV8] [0m[94m<- {"jsonrpc": "2.0", "id": 56, "result": {"protocolVersion": "2025-11-25", "capabilities": {"tools": {}, "resources": {}, "prompts": {}}, "serverInfo": {"name": "mcp-server", "version": "0.1.0"}}}[0m
 [33m[tester::#PV8] [0m[94m-> {"jsonrpc":"2.0","method":"notifications/initialized"}[0m
-[33m[tester::#PV8] [0m[94m-> {"jsonrpc":"2.0","id":39,"method":"tools/list"}[0m
-[33m[tester::#PV8] [0m[94m<- {"jsonrpc": "2.0", "id": 39, "result": {"tools": [{"name": "read_text_file", "description": "Read the text of a file in the shared folder.", "inputSchema": {"type": "object", "properties": {"path": {"type": "string", "description": "The file's path, relative to the shared folder."}}, "required": ["path"]}}, {"name": "find_in_files", "description": "Find every line in the shared folder's files that contains a string.", "inputSchema": {"type": "object", "properties": {"query": {"type": "string", "description": "The text to look for. Case-sensitive."}}, "required": ["query"]}}]}}[0m
+[33m[tester::#PV8] [0m[94m-> {"jsonrpc":"2.0","id":62,"method":"tools/list"}[0m
+[33m[tester::#PV8] [0m[94m<- {"jsonrpc": "2.0", "id": 62, "result": {"tools": [{"name": "read_text_file", "description": "Read the text of a file in the shared folder.", "inputSchema": {"type": "object", "properties": {"path": {"type": "string", "description": "The file's path, relative to the shared folder."}}, "required": ["path"]}}, {"name": "find_in_files", "description": "Find every line in the shared folder's files that contains a string.", "inputSchema": {"type": "object", "properties": {"query": {"type": "string", "description": "The text to look for. Case-sensitive."}}, "required": ["query"]}}]}}[0m
 [33m[tester::#PV8] [0m[92mtools/list returned read_text_file and find_in_files with valid input schemas[0m
 [33m[tester::#PV8] [0m[94mClosing stdin[0m
 [33m[tester::#PV8] [0m[92mProgram exited with code 0[0m
 [33m[tester::#PV8] [0m[92mTest passed.[0m
 
 [33m[tester::#IW6] [0m[94mRunning tests for Stage #IW6 (iw6)[0m
-[33m[tester::#IW6] [0m[94mWriting river-64.txt in the shared folder:[0m
-[33m[tester::#IW6] [0m[94m  banana ribbon orange window[0m
-[33m[tester::#IW6] [0m[94m  stone marble pepper[0m
-[33m[tester::#IW6] [0m[94m  apple copper ladder[0m
-[33m[tester::#IW6] [0m[94m  candle orange[0m
-[33m[tester::#IW6] [0m[94m  mango silver copper forest marble[0m
-[33m[tester::#IW6] [0m[94mWriting pear-53.txt in the shared folder:[0m
-[33m[tester::#IW6] [0m[94m  orange candle mango stone[0m
-[33m[tester::#IW6] [0m[94m  garden candle orange[0m
-[33m[tester::#IW6] [0m[94m  lemon grape pear ribbon lantern[0m
-[33m[tester::#IW6] [0m[94m  cloud mango harbor grape[0m
-[33m[tester::#IW6] [0m[94m  apple button silver rocket[0m
-[33m[tester::#IW6] [0m[94m  apple copper ribbon[0m
+[33m[tester::#IW6] [0m[94mWriting window-36.txt in the shared folder:[0m
+[33m[tester::#IW6] [0m[94m  banana ribbon stone silver violet[0m
+[33m[tester::#IW6] [0m[94m  window lantern garden mango ladder[0m
+[33m[tester::#IW6] [0m[94m  Peach pepper lemon ribbon[0m
+[33m[tester::#IW6] [0m[94m  mango marble garden pocket[0m
+[33m[tester::#IW6] [0m[94m  marble peach pepper banana[0m
+[33m[tester::#IW6] [0m[94mWriting orange-62.txt in the shared folder:[0m
+[33m[tester::#IW6] [0m[94m  silver window candle[0m
+[33m[tester::#IW6] [0m[94m  peach ribbon[0m
+[33m[tester::#IW6] [0m[94m  melon violet pear mango grape[0m
+[33m[tester::#IW6] [0m[94m  apple orange silver[0m
 [33m[tester::#IW6] [0m[94mWriting meadow-50.txt in the shared folder:[0m
-[33m[tester::#IW6] [0m[94m  lemon banana violet[0m
-[33m[tester::#IW6] [0m[94m  cherry candle lemon harbor pocket[0m
-[33m[tester::#IW6] [0m[94m  button pocket meadow[0m
-[33m[tester::#IW6] [0m[94m  lemon violet cherry[0m
-[33m[tester::#IW6] [0m[94m  grape ribbon lantern pocket[0m
-[33m[tester::#IW6] [0m[94m  Candle button orange ribbon[0m
-[33m[tester::#IW6] [0m[94mWriting cloud-84.txt in the shared folder:[0m
-[33m[tester::#IW6] [0m[94m  meadow peach harbor window pocket[0m
-[33m[tester::#IW6] [0m[94m  pear orange rocket cherry[0m
-[33m[tester::#IW6] [0m[94m  lantern river marble violet[0m
-[33m[tester::#IW6] [0m[94m  apple lantern banana[0m
-[33m[tester::#IW6] [0m[94m  lantern candles[0m
-[33m[tester::#IW6] [0m[94mWriting /tmp/mcp-server-tester-4214019930/rocket-28.txt outside the shared folder:[0m
-[33m[tester::#IW6] [0m[94m  secret river 3165[0m
-[33m[tester::#IW6] [0m[94mWriting /tmp/mcp-server-tester-4214019930/mango-folder-private/marble.txt outside the shared folder:[0m
-[33m[tester::#IW6] [0m[94m  secret melon 2279[0m
-[33m[tester::#IW6] [0m[94m$ ./your_program.sh /tmp/mcp-server-tester-4214019930/mango-folder[0m
-[33m[tester::#IW6] [0m[94m-> {"jsonrpc":"2.0","id":7,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"codecrafters-tester","version":"1.0.0"}}}[0m
-[33m[tester::#IW6] [0m[94m<- {"jsonrpc": "2.0", "id": 7, "result": {"protocolVersion": "2025-11-25", "capabilities": {"tools": {}, "resources": {}, "prompts": {}}, "serverInfo": {"name": "mcp-server", "version": "0.1.0"}}}[0m
+[33m[tester::#IW6] [0m[94m  cherry violet orange pepper garden[0m
+[33m[tester::#IW6] [0m[94m  mango peach[0m
+[33m[tester::#IW6] [0m[94m  pear peach ladder[0m
+[33m[tester::#IW6] [0m[94m  pear rocket button window[0m
+[33m[tester::#IW6] [0m[94m  lantern candle banana window[0m
+[33m[tester::#IW6] [0m[94m  lemon banana stone violet[0m
+[33m[tester::#IW6] [0m[94mWriting mango-63.txt in the shared folder:[0m
+[33m[tester::#IW6] [0m[94m  harbor meadow orange[0m
+[33m[tester::#IW6] [0m[94m  candle peachwood[0m
+[33m[tester::#IW6] [0m[94m  pear forest marble mango[0m
+[33m[tester::#IW6] [0m[94m  ribbon garden ladder harbor window[0m
+[33m[tester::#IW6] [0m[94mWriting /private/var/folders/rr/dmz718897gv5ztllm0fmx1700000gn/T/mcp-server-tester-617418380/marble-96.txt outside the shared folder:[0m
+[33m[tester::#IW6] [0m[94m  secret pocket 8029[0m
+[33m[tester::#IW6] [0m[94mWriting /private/var/folders/rr/dmz718897gv5ztllm0fmx1700000gn/T/mcp-server-tester-617418380/pear-folder-private/orange.txt outside the shared folder:[0m
+[33m[tester::#IW6] [0m[94m  secret grape 4711[0m
+[33m[tester::#IW6] [0m[94m$ ./your_program.sh /private/var/folders/rr/dmz718897gv5ztllm0fmx1700000gn/T/mcp-server-tester-617418380/pear-folder[0m
+[33m[tester::#IW6] [0m[94m-> {"jsonrpc":"2.0","id":42,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"codecrafters-tester","version":"1.0.0"}}}[0m
+[33m[tester::#IW6] [0m[94m<- {"jsonrpc": "2.0", "id": 42, "result": {"protocolVersion": "2025-11-25", "capabilities": {"tools": {}, "resources": {}, "prompts": {}}, "serverInfo": {"name": "mcp-server", "version": "0.1.0"}}}[0m
 [33m[tester::#IW6] [0m[94m-> {"jsonrpc":"2.0","method":"notifications/initialized"}[0m
-[33m[tester::#IW6] [0m[94m-> {"jsonrpc":"2.0","id":14,"method":"tools/call","params":{"name":"read_text_file","arguments":{"path":"meadow-50.txt"}}}[0m
-[33m[tester::#IW6] [0m[94m<- {"jsonrpc": "2.0", "id": 14, "result": {"content": [{"type": "text", "text": "lemon banana violet\ncherry candle lemon harbor pocket\nbutton pocket meadow\nlemon violet cherry\ngrape ribbon lantern pocket\nCandle button orange ribbon\n"}], "isError": false}}[0m
+[33m[tester::#IW6] [0m[94m-> {"jsonrpc":"2.0","id":50,"method":"tools/call","params":{"name":"read_text_file","arguments":{"path":"mango-63.txt"}}}[0m
+[33m[tester::#IW6] [0m[94m<- {"jsonrpc": "2.0", "id": 50, "result": {"content": [{"type": "text", "text": "harbor meadow orange\ncandle peachwood\npear forest marble mango\nribbon garden ladder harbor window\n"}], "isError": false}}[0m
+[33m[tester::#IW6] [0m[92mread_text_file returned the text of mango-63.txt[0m
+[33m[tester::#IW6] [0m[94m-> {"jsonrpc":"2.0","id":55,"method":"tools/call","params":{"name":"read_text_file","arguments":{"path":"meadow-50.txt"}}}[0m
+[33m[tester::#IW6] [0m[94m<- {"jsonrpc": "2.0", "id": 55, "result": {"content": [{"type": "text", "text": "cherry violet orange pepper garden\nmango peach\npear peach ladder\npear rocket button window\nlantern candle banana window\nlemon banana stone violet\n"}], "isError": false}}[0m
 [33m[tester::#IW6] [0m[92mread_text_file returned the text of meadow-50.txt[0m
-[33m[tester::#IW6] [0m[94m-> {"jsonrpc":"2.0","id":19,"method":"tools/call","params":{"name":"find_in_files","arguments":{"query":"candle"}}}[0m
-[33m[tester::#IW6] [0m[94m<- {"jsonrpc": "2.0", "id": 19, "result": {"content": [{"type": "text", "text": "cloud-84.txt:5:lantern candles\nmeadow-50.txt:2:cherry candle lemon harbor pocket\npear-53.txt:1:orange candle mango stone\npear-53.txt:2:garden candle orange\nriver-64.txt:4:candle orange"}], "isError": false}}[0m
+[33m[tester::#IW6] [0m[94m-> {"jsonrpc":"2.0","id":56,"method":"tools/call","params":{"name":"find_in_files","arguments":{"query":"peach"}}}[0m
+[33m[tester::#IW6] [0m[94m<- {"jsonrpc": "2.0", "id": 56, "result": {"content": [{"type": "text", "text": "mango-63.txt:2:candle peachwood\nmeadow-50.txt:2:mango peach\nmeadow-50.txt:3:pear peach ladder\norange-62.txt:2:peach ribbon\nwindow-36.txt:5:marble peach pepper banana"}], "isError": false}}[0m
 [33m[tester::#IW6] [0m[92mfind_in_files returned every matching line[0m
-[33m[tester::#IW6] [0m[94m-> {"jsonrpc":"2.0","id":20,"method":"tools/call","params":{"name":"read_text_file","arguments":{"path":"pear-141.txt"}}}[0m
-[33m[tester::#IW6] [0m[94m<- {"jsonrpc": "2.0", "id": 20, "result": {"content": [{"type": "text", "text": "Can't read pear-141.txt: No such file or directory"}], "isError": true}}[0m
+[33m[tester::#IW6] [0m[94m-> {"jsonrpc":"2.0","id":58,"method":"tools/call","params":{"name":"read_text_file","arguments":{"path":"pepper-500.txt"}}}[0m
+[33m[tester::#IW6] [0m[94m<- {"jsonrpc": "2.0", "id": 58, "result": {"content": [{"type": "text", "text": "Can't read pepper-500.txt: No such file or directory"}], "isError": true}}[0m
 [33m[tester::#IW6] [0m[92mA file that doesn't exist gave a tool error[0m
-[33m[tester::#IW6] [0m[94m-> {"jsonrpc":"2.0","id":26,"method":"tools/call","params":{"name":"read_text_file","arguments":{"path":"../rocket-28.txt"}}}[0m
-[33m[tester::#IW6] [0m[94m<- {"jsonrpc": "2.0", "id": 26, "result": {"content": [{"type": "text", "text": "../rocket-28.txt is outside the shared folder"}], "isError": true}}[0m
-[33m[tester::#IW6] [0m[92m../rocket-28.txt gave a tool error[0m
-[33m[tester::#IW6] [0m[94m-> {"jsonrpc":"2.0","id":34,"method":"tools/call","params":{"name":"read_text_file","arguments":{"path":"../mango-folder-private/marble.txt"}}}[0m
-[33m[tester::#IW6] [0m[94m<- {"jsonrpc": "2.0", "id": 34, "result": {"content": [{"type": "text", "text": "../mango-folder-private/marble.txt is outside the shared folder"}], "isError": true}}[0m
-[33m[tester::#IW6] [0m[92m../mango-folder-private/marble.txt gave a tool error[0m
-[33m[tester::#IW6] [0m[94m-> {"jsonrpc":"2.0","id":41,"method":"tools/call","params":{"name":"read_text_file","arguments":{"path":"/tmp/mcp-server-tester-4214019930/rocket-28.txt"}}}[0m
-[33m[tester::#IW6] [0m[94m<- {"jsonrpc": "2.0", "id": 41, "result": {"content": [{"type": "text", "text": "/tmp/mcp-server-tester-4214019930/rocket-28.txt is outside the shared folder"}], "isError": true}}[0m
-[33m[tester::#IW6] [0m[92m/tmp/mcp-server-tester-4214019930/rocket-28.txt gave a tool error[0m
-[33m[tester::#IW6] [0m[94m-> {"jsonrpc":"2.0","id":45,"method":"tools/call","params":{"name":"read_text_file","arguments":{"path":"/tmp/mcp-server-tester-4214019930/mango-folder-private/marble.txt"}}}[0m
-[33m[tester::#IW6] [0m[94m<- {"jsonrpc": "2.0", "id": 45, "result": {"content": [{"type": "text", "text": "/tmp/mcp-server-tester-4214019930/mango-folder-private/marble.txt is outside the shared folder"}], "isError": true}}[0m
-[33m[tester::#IW6] [0m[92m/tmp/mcp-server-tester-4214019930/mango-folder-private/marble.txt gave a tool error[0m
+[33m[tester::#IW6] [0m[94m-> {"jsonrpc":"2.0","id":67,"method":"tools/call","params":{"name":"read_text_file","arguments":{"path":"../marble-96.txt"}}}[0m
+[33m[tester::#IW6] [0m[94m<- {"jsonrpc": "2.0", "id": 67, "result": {"content": [{"type": "text", "text": "../marble-96.txt is outside the shared folder"}], "isError": true}}[0m
+[33m[tester::#IW6] [0m[92m../marble-96.txt gave a tool error[0m
+[33m[tester::#IW6] [0m[94m-> {"jsonrpc":"2.0","id":75,"method":"tools/call","params":{"name":"read_text_file","arguments":{"path":"../pear-folder-private/orange.txt"}}}[0m
+[33m[tester::#IW6] [0m[94m<- {"jsonrpc": "2.0", "id": 75, "result": {"content": [{"type": "text", "text": "../pear-folder-private/orange.txt is outside the shared folder"}], "isError": true}}[0m
+[33m[tester::#IW6] [0m[92m../pear-folder-private/orange.txt gave a tool error[0m
+[33m[tester::#IW6] [0m[94m-> {"jsonrpc":"2.0","id":81,"method":"tools/call","params":{"name":"read_text_file","arguments":{"path":"/private/var/folders/rr/dmz718897gv5ztllm0fmx1700000gn/T/mcp-server-tester-617418380/marble-96.txt"}}}[0m
+[33m[tester::#IW6] [0m[94m<- {"jsonrpc": "2.0", "id": 81, "result": {"content": [{"type": "text", "text": "/private/var/folders/rr/dmz718897gv5ztllm0fmx1700000gn/T/mcp-server-tester-617418380/marble-96.txt is outside the shared folder"}], "isError": true}}[0m
+[33m[tester::#IW6] [0m[92m/private/var/folders/rr/dmz718897gv5ztllm0fmx1700000gn/T/mcp-server-tester-617418380/marble-96.txt gave a tool error[0m
+[33m[tester::#IW6] [0m[94m-> {"jsonrpc":"2.0","id":83,"method":"tools/call","params":{"name":"read_text_file","arguments":{"path":"/private/var/folders/rr/dmz718897gv5ztllm0fmx1700000gn/T/mcp-server-tester-617418380/pear-folder-private/orange.txt"}}}[0m
+[33m[tester::#IW6] [0m[94m<- {"jsonrpc": "2.0", "id": 83, "result": {"content": [{"type": "text", "text": "/private/var/folders/rr/dmz718897gv5ztllm0fmx1700000gn/T/mcp-server-tester-617418380/pear-folder-private/orange.txt is outside the shared folder"}], "isError": true}}[0m
+[33m[tester::#IW6] [0m[92m/private/var/folders/rr/dmz718897gv5ztllm0fmx1700000gn/T/mcp-server-tester-617418380/pear-folder-private/orange.txt gave a tool error[0m
 [33m[tester::#IW6] [0m[94mClosing stdin[0m
 [33m[tester::#IW6] [0m[92mProgram exited with code 0[0m
 [33m[tester::#IW6] [0m[92mTest passed.[0m
 
 [33m[tester::#AR5] [0m[94mRunning tests for Stage #AR5 (ar5)[0m
-[33m[tester::#AR5] [0m[94m$ ./your_program.sh /tmp/mcp-server-tester-3434068923/cloud-folder[0m
-[33m[tester::#AR5] [0m[94m-> {"jsonrpc":"2.0","id":15,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"codecrafters-tester","version":"1.0.0"}}}[0m
-[33m[tester::#AR5] [0m[94m<- {"jsonrpc": "2.0", "id": 15, "result": {"protocolVersion": "2025-11-25", "capabilities": {"tools": {}, "resources": {}, "prompts": {}}, "serverInfo": {"name": "mcp-server", "version": "0.1.0"}}}[0m
+[33m[tester::#AR5] [0m[94m$ ./your_program.sh /private/var/folders/rr/dmz718897gv5ztllm0fmx1700000gn/T/mcp-server-tester-1055834597/forest-folder[0m
+[33m[tester::#AR5] [0m[94m-> {"jsonrpc":"2.0","id":38,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"codecrafters-tester","version":"1.0.0"}}}[0m
+[33m[tester::#AR5] [0m[94m<- {"jsonrpc": "2.0", "id": 38, "result": {"protocolVersion": "2025-11-25", "capabilities": {"tools": {}, "resources": {}, "prompts": {}}, "serverInfo": {"name": "mcp-server", "version": "0.1.0"}}}[0m
 [33m[tester::#AR5] [0m[94m-> {"jsonrpc":"2.0","method":"notifications/initialized"}[0m
 [33m[tester::#AR5] [0m[92mcapabilities has "tools"[0m
-[33m[tester::#AR5] [0m[94m-> {"jsonrpc":"2.0","id":22,"method":"tools/list"}[0m
-[33m[tester::#AR5] [0m[94m<- {"jsonrpc": "2.0", "id": 22, "result": {"tools": [{"name": "read_text_file", "description": "Read the text of a file in the shared folder.", "inputSchema": {"type": "object", "properties": {"path": {"type": "string", "description": "The file's path, relative to the shared folder."}}, "required": ["path"]}}, {"name": "find_in_files", "description": "Find every line in the shared folder's files that contains a string.", "inputSchema": {"type": "object", "properties": {"query": {"type": "string", "description": "The text to look for. Case-sensitive."}}, "required": ["query"]}}]}}[0m
+[33m[tester::#AR5] [0m[94m-> {"jsonrpc":"2.0","id":46,"method":"tools/list"}[0m
+[33m[tester::#AR5] [0m[94m<- {"jsonrpc": "2.0", "id": 46, "result": {"tools": [{"name": "read_text_file", "description": "Read the text of a file in the shared folder.", "inputSchema": {"type": "object", "properties": {"path": {"type": "string", "description": "The file's path, relative to the shared folder."}}, "required": ["path"]}}, {"name": "find_in_files", "description": "Find every line in the shared folder's files that contains a string.", "inputSchema": {"type": "object", "properties": {"query": {"type": "string", "description": "The text to look for. Case-sensitive."}}, "required": ["query"]}}]}}[0m
 [33m[tester::#AR5] [0m[92mtools/list returned read_text_file and find_in_files with valid input schemas[0m
 [33m[tester::#AR5] [0m[94mClosing stdin[0m
 [33m[tester::#AR5] [0m[92mProgram exited with code 0[0m
 [33m[tester::#AR5] [0m[92mTest passed.[0m
 
 [33m[tester::#VJ2] [0m[94mRunning tests for Stage #VJ2 (vj2)[0m
-[33m[tester::#VJ2] [0m[94m$ ./your_program.sh /tmp/mcp-server-tester-1059938628/grape-folder[0m
-[33m[tester::#VJ2] [0m[94m-> {"jsonrpc":"2.0","id":9,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"codecrafters-tester","version":"1.0.0"}}}[0m
-[33m[tester::#VJ2] [0m[94m<- {"jsonrpc": "2.0", "id": 9, "result": {"protocolVersion": "2025-11-25", "capabilities": {"tools": {}, "resources": {}, "prompts": {}}, "serverInfo": {"name": "mcp-server", "version": "0.1.0"}}}[0m
+[33m[tester::#VJ2] [0m[94m$ ./your_program.sh /private/var/folders/rr/dmz718897gv5ztllm0fmx1700000gn/T/mcp-server-tester-252297903/melon-folder[0m
+[33m[tester::#VJ2] [0m[94m-> {"jsonrpc":"2.0","id":31,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"codecrafters-tester","version":"1.0.0"}}}[0m
+[33m[tester::#VJ2] [0m[94m<- {"jsonrpc": "2.0", "id": 31, "result": {"protocolVersion": "2025-11-25", "capabilities": {"tools": {}, "resources": {}, "prompts": {}}, "serverInfo": {"name": "mcp-server", "version": "0.1.0"}}}[0m
 [33m[tester::#VJ2] [0m[92minitialize result is valid[0m
 [33m[tester::#VJ2] [0m[94m-> {"jsonrpc":"2.0","method":"notifications/initialized"}[0m
-[33m[tester::#VJ2] [0m[94m-> {"jsonrpc":"2.0","id":18,"method":"ping"}[0m
-[33m[tester::#VJ2] [0m[94m<- {"jsonrpc": "2.0", "id": 18, "result": {}}[0m
+[33m[tester::#VJ2] [0m[94m-> {"jsonrpc":"2.0","id":40,"method":"ping"}[0m
+[33m[tester::#VJ2] [0m[94m<- {"jsonrpc": "2.0", "id": 40, "result": {}}[0m
 [33m[tester::#VJ2] [0m[92mnotifications/initialized got no response[0m
 [33m[tester::#VJ2] [0m[94mClosing stdin[0m
 [33m[tester::#VJ2] [0m[92mProgram exited with code 0[0m
 [33m[tester::#VJ2] [0m[94mStarting a new session, asking for a protocol version the server doesn't support[0m
-[33m[tester::#VJ2] [0m[94m$ ./your_program.sh /tmp/mcp-server-tester-1059938628/grape-folder[0m
-[33m[tester::#VJ2] [0m[94m-> {"jsonrpc":"2.0","id":40,"method":"initialize","params":{"protocolVersion":"1900-01-01","capabilities":{},"clientInfo":{"name":"codecrafters-tester","version":"1.0.0"}}}[0m
-[33m[tester::#VJ2] [0m[94m<- {"jsonrpc": "2.0", "id": 40, "result": {"protocolVersion": "2025-11-25", "capabilities": {"tools": {}, "resources": {}, "prompts": {}}, "serverInfo": {"name": "mcp-server", "version": "0.1.0"}}}[0m
+[33m[tester::#VJ2] [0m[94m$ ./your_program.sh /private/var/folders/rr/dmz718897gv5ztllm0fmx1700000gn/T/mcp-server-tester-252297903/melon-folder[0m
+[33m[tester::#VJ2] [0m[94m-> {"jsonrpc":"2.0","id":34,"method":"initialize","params":{"protocolVersion":"1900-01-01","capabilities":{},"clientInfo":{"name":"codecrafters-tester","version":"1.0.0"}}}[0m
+[33m[tester::#VJ2] [0m[94m<- {"jsonrpc": "2.0", "id": 34, "result": {"protocolVersion": "2025-11-25", "capabilities": {"tools": {}, "resources": {}, "prompts": {}}, "serverInfo": {"name": "mcp-server", "version": "0.1.0"}}}[0m
 [33m[tester::#VJ2] [0m[92mThe server answered with the version it supports, "2025-11-25"[0m
 [33m[tester::#VJ2] [0m[94mClosing stdin[0m
 [33m[tester::#VJ2] [0m[92mProgram exited with code 0[0m
 [33m[tester::#VJ2] [0m[92mTest passed.[0m
 
 [33m[tester::#OO5] [0m[94mRunning tests for Stage #OO5 (oo5)[0m
-[33m[tester::#OO5] [0m[94m$ ./your_program.sh /tmp/mcp-server-tester-889092370/grape-folder[0m
-[33m[tester::#OO5] [0m[94m-> {"jsonrpc": "2.0", "id": 95, "method": "ping"[0m
+[33m[tester::#OO5] [0m[94m$ ./your_program.sh /private/var/folders/rr/dmz718897gv5ztllm0fmx1700000gn/T/mcp-server-tester-106435407/pocket-folder[0m
+[33m[tester::#OO5] [0m[94m-> {"jsonrpc": "2.0", "id": 373, "method": "ping"[0m
 [33m[tester::#OO5] [0m[94m<- {"jsonrpc": "2.0", "error": {"code": -32700, "message": "Parse error"}}[0m
 [33m[tester::#OO5] [0m[92mInvalid JSON got error -32700[0m
-[33m[tester::#OO5] [0m[94m-> {"id": 742, "method": "ping"}[0m
-[33m[tester::#OO5] [0m[94m<- {"jsonrpc": "2.0", "id": 742, "error": {"code": -32600, "message": "Invalid Request: \"jsonrpc\" must be \"2.0\""}}[0m
-[33m[tester::#OO5] [0m[92mA request with no "jsonrpc" got error -32600[0m
-[33m[tester::#OO5] [0m[94m-> {"jsonrpc": "2.0", "id": 679, "params": {}}[0m
-[33m[tester::#OO5] [0m[94m<- {"jsonrpc": "2.0", "id": 679, "error": {"code": -32600, "message": "Invalid Request: \"method\" must be a string"}}[0m
-[33m[tester::#OO5] [0m[92mA request with no "method" got error -32600[0m
-[33m[tester::#OO5] [0m[94m-> {"jsonrpc": "2.0", "id": 842, "method": 76}[0m
-[33m[tester::#OO5] [0m[94m<- {"jsonrpc": "2.0", "id": 842, "error": {"code": -32600, "message": "Invalid Request: \"method\" must be a string"}}[0m
+[33m[tester::#OO5] [0m[94m-> {"jsonrpc": "2.0", "id": 215, "method": 40}[0m
+[33m[tester::#OO5] [0m[94m<- {"jsonrpc": "2.0", "id": 215, "error": {"code": -32600, "message": "Invalid Request: \"method\" must be a string"}}[0m
 [33m[tester::#OO5] [0m[92mA request with a number as "method" got error -32600[0m
-[33m[tester::#OO5] [0m[94m-> {"jsonrpc": "1.0", "id": 593, "method": "ping"}[0m
-[33m[tester::#OO5] [0m[94m<- {"jsonrpc": "2.0", "id": 593, "error": {"code": -32600, "message": "Invalid Request: \"jsonrpc\" must be \"2.0\""}}[0m
+[33m[tester::#OO5] [0m[94m-> {"jsonrpc": "2.0", "id": 141, "params": {}}[0m
+[33m[tester::#OO5] [0m[94m<- {"jsonrpc": "2.0", "id": 141, "error": {"code": -32600, "message": "Invalid Request: \"method\" must be a string"}}[0m
+[33m[tester::#OO5] [0m[92mA request with no "method" got error -32600[0m
+[33m[tester::#OO5] [0m[94m-> {"id": 164, "method": "ping"}[0m
+[33m[tester::#OO5] [0m[94m<- {"jsonrpc": "2.0", "id": 164, "error": {"code": -32600, "message": "Invalid Request: \"jsonrpc\" must be \"2.0\""}}[0m
+[33m[tester::#OO5] [0m[92mA request with no "jsonrpc" got error -32600[0m
+[33m[tester::#OO5] [0m[94m-> {"jsonrpc": "1.0", "id": 449, "method": "ping"}[0m
+[33m[tester::#OO5] [0m[94m<- {"jsonrpc": "2.0", "id": 449, "error": {"code": -32600, "message": "Invalid Request: \"jsonrpc\" must be \"2.0\""}}[0m
 [33m[tester::#OO5] [0m[92mA request with "jsonrpc": "1.0" got error -32600[0m
-[33m[tester::#OO5] [0m[94m-> 382[0m
+[33m[tester::#OO5] [0m[94m-> "ping"[0m
 [33m[tester::#OO5] [0m[94m<- {"jsonrpc": "2.0", "error": {"code": -32600, "message": "Invalid Request: expected a JSON object"}}[0m
 [33m[tester::#OO5] [0m[92mA request that isn't a JSON object got error -32600[0m
-[33m[tester::#OO5] [0m[94m-> {"jsonrpc":"2.0","method":"notifications/river"}[0m
-[33m[tester::#OO5] [0m[94m-> {"jsonrpc":"2.0","id":40,"method":"ping"}[0m
-[33m[tester::#OO5] [0m[94m<- {"jsonrpc": "2.0", "id": 40, "result": {}}[0m
+[33m[tester::#OO5] [0m[94m-> {"jsonrpc":"2.0","method":"notifications/button"}[0m
+[33m[tester::#OO5] [0m[94m-> {"jsonrpc":"2.0","id":16,"method":"ping"}[0m
+[33m[tester::#OO5] [0m[94m<- {"jsonrpc": "2.0", "id": 16, "result": {}}[0m
 [33m[tester::#OO5] [0m[92mThe notification got no response[0m
 [33m[tester::#OO5] [0m[94mClosing stdin[0m
 [33m[tester::#OO5] [0m[92mProgram exited with code 0[0m
 [33m[tester::#OO5] [0m[92mTest passed.[0m
 
 [33m[tester::#PF5] [0m[94mRunning tests for Stage #PF5 (pf5)[0m
-[33m[tester::#PF5] [0m[94m$ ./your_program.sh /tmp/mcp-server-tester-2754408160/orange-folder[0m
+[33m[tester::#PF5] [0m[94m$ ./your_program.sh /private/var/folders/rr/dmz718897gv5ztllm0fmx1700000gn/T/mcp-server-tester-321394007/copper-folder[0m
 [33m[tester::#PF5] [0m[94mSending 4 pings at once, with different ids[0m
-[33m[tester::#PF5] [0m[94m-> {"jsonrpc":"2.0","id":"713","method":"ping"}[0m
-[33m[tester::#PF5] [0m[94m-> {"jsonrpc":"2.0","id":3025,"method":"ping"}[0m
-[33m[tester::#PF5] [0m[94m-> {"jsonrpc":"2.0","id":760,"method":"ping"}[0m
-[33m[tester::#PF5] [0m[94m-> {"jsonrpc":"2.0","id":"copper-64","method":"ping"}[0m
-[33m[tester::#PF5] [0m[94m<- {"jsonrpc": "2.0", "id": "713", "result": {}}[0m
-[33m[tester::#PF5] [0m[94m<- {"jsonrpc": "2.0", "id": 3025, "result": {}}[0m
-[33m[tester::#PF5] [0m[94m<- {"jsonrpc": "2.0", "id": 760, "result": {}}[0m
-[33m[tester::#PF5] [0m[94m<- {"jsonrpc": "2.0", "id": "copper-64", "result": {}}[0m
+[33m[tester::#PF5] [0m[94m-> {"jsonrpc":"2.0","id":5671,"method":"ping"}[0m
+[33m[tester::#PF5] [0m[94m-> {"jsonrpc":"2.0","id":"stone-30","method":"ping"}[0m
+[33m[tester::#PF5] [0m[94m-> {"jsonrpc":"2.0","id":336,"method":"ping"}[0m
+[33m[tester::#PF5] [0m[94m-> {"jsonrpc":"2.0","id":"315","method":"ping"}[0m
+[33m[tester::#PF5] [0m[94m<- {"jsonrpc": "2.0", "id": 5671, "result": {}}[0m
+[33m[tester::#PF5] [0m[94m<- {"jsonrpc": "2.0", "id": "stone-30", "result": {}}[0m
+[33m[tester::#PF5] [0m[94m<- {"jsonrpc": "2.0", "id": 336, "result": {}}[0m
+[33m[tester::#PF5] [0m[94m<- {"jsonrpc": "2.0", "id": "315", "result": {}}[0m
 [33m[tester::#PF5] [0m[92mEach ping got a response with its own id[0m
-[33m[tester::#PF5] [0m[94m-> {"jsonrpc":"2.0","id":14,"method":"ladder/river"}[0m
-[33m[tester::#PF5] [0m[94m<- {"jsonrpc": "2.0", "id": 14, "error": {"code": -32601, "message": "Method not found: ladder/river"}}[0m
+[33m[tester::#PF5] [0m[94m-> {"jsonrpc":"2.0","id":13,"method":"candle/mango"}[0m
+[33m[tester::#PF5] [0m[94m<- {"jsonrpc": "2.0", "id": 13, "error": {"code": -32601, "message": "Method not found: candle/mango"}}[0m
 [33m[tester::#PF5] [0m[92mThe unknown method got error -32601[0m
-[33m[tester::#PF5] [0m[94m-> {"jsonrpc":"2.0","id":23,"method":"ping"}[0m
-[33m[tester::#PF5] [0m[94m<- {"jsonrpc": "2.0", "id": 23, "result": {}}[0m
+[33m[tester::#PF5] [0m[94m-> {"jsonrpc":"2.0","id":19,"method":"ping"}[0m
+[33m[tester::#PF5] [0m[94m<- {"jsonrpc": "2.0", "id": 19, "result": {}}[0m
 [33m[tester::#PF5] [0m[92mThe server still answers after an error[0m
 [33m[tester::#PF5] [0m[94mClosing stdin[0m
 [33m[tester::#PF5] [0m[92mProgram exited with code 0[0m
 [33m[tester::#PF5] [0m[92mTest passed.[0m
 
 [33m[tester::#JG4] [0m[94mRunning tests for Stage #JG4 (jg4)[0m
-[33m[tester::#JG4] [0m[94m$ ./your_program.sh /tmp/mcp-server-tester-455123999/harbor-folder[0m
+[33m[tester::#JG4] [0m[94m$ ./your_program.sh /private/var/folders/rr/dmz718897gv5ztllm0fmx1700000gn/T/mcp-server-tester-3556602596/pear-folder[0m
 [33m[tester::#JG4] [0m[94m-> {"jsonrpc": "2.0", "id": 1, "method": "ping"}[0m
 [33m[tester::#JG4] [0m[94m<- {"jsonrpc": "2.0", "id": 1, "result": {}}[0m
 [33m[tester::#JG4] [0m[92mReceived the empty result for ping[0m

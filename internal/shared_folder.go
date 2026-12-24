@@ -39,6 +39,11 @@ func (f *sharedFolder) randomFile() textFile {
 	return random.RandomElementFromArray(f.Files)
 }
 
+// twoRandomFiles returns two different files, so a program that always reads the same one gets caught.
+func (f *sharedFolder) twoRandomFiles() []textFile {
+	return random.RandomElementsFromArray(f.Files, 2)
+}
+
 func (f *sharedFolder) hasFile(name string) bool {
 	for _, file := range f.Files {
 		if file.Name == name {

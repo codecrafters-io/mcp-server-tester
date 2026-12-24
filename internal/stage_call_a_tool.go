@@ -33,13 +33,16 @@ func testCallATool(harness *test_case_harness.TestCaseHarness) error {
 		return err
 	}
 
-	// Case: a server that changes the file's text, such as trimming its final newline.
-	if err := expectReadTextFile(session, folder.randomFile()); err != nil {
-		return err
+	// Cases: a server that changes the file's text, such as trimming its final newline, or that reads the same
+	// file whatever the path is.
+	for _, file := range folder.twoRandomFiles() {
+		if err := expectReadTextFile(session, file); err != nil {
+			return err
+		}
 	}
 
-	// Cases: a search that's case-insensitive, numbers lines from 0, matches whole words only or lists files in
-	// the wrong order.
+	// Cases: a search that's case-insensitive, numbers lines from 0, matches whole words only, stops at a file's
+	// first match or lists files in the wrong order.
 	response, err := session.callTool("find_in_files", object("query", query))
 	if err != nil {
 		return err
@@ -126,8 +129,8 @@ func expectReadTextFile(session *mcpSession, file textFile) error {
 	return nil
 }
 
-// randomFilesForSearch makes files and a query that matches lines in at least three of them, once inside a
-// longer word. Another file has the query capitalized, which a case-sensitive search doesn't match.
+// randomFilesForSearch makes files and a query that matches lines in at least three of them, twice in one of them
+// and once inside a longer word. Another file has the query capitalized, which a case-sensitive search doesn't match.
 func randomFilesForSearch() ([]textFile, string) {
 	files := randomFiles(4)
 	query := random.RandomElementFromArray(contentWords)
@@ -140,6 +143,7 @@ func randomFilesForSearch() ([]textFile, string) {
 
 	indexes := random.ShuffleArray([]int{0, 1, 2, 3})
 	files[indexes[0]] = withLineInserted(files[indexes[0]], fmt.Sprintf("%s %s %s", random.RandomElementFromArray(otherWords), query, random.RandomElementFromArray(otherWords)))
+	files[indexes[0]] = withLineInserted(files[indexes[0]], fmt.Sprintf("%s %s", random.RandomElementFromArray(otherWords), query))
 	files[indexes[1]] = withLineInserted(files[indexes[1]], fmt.Sprintf("%s %s%s", random.RandomElementFromArray(otherWords), query, random.RandomElementFromArray([]string{"s", "y", "wood", "field"})))
 	files[indexes[3]] = withLineInserted(files[indexes[3]], fmt.Sprintf("%s %s", query, random.RandomElementFromArray(otherWords)))
 	capitalized := strings.ToUpper(query[:1]) + query[1:]
