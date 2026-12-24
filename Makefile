@@ -1,4 +1,4 @@
-.PHONY: release build test test_with_bash copy_course_file
+.PHONY: release build test test_with_pass_all record_fixtures copy_course_file update_tester_utils
 
 current_version_number := $(shell git tag --list "v*" | sort -V | tail -n 1 | cut -c 2-)
 next_version_number := $(shell echo $$(($(current_version_number)+1)))
@@ -11,22 +11,18 @@ build:
 	go build -o dist/main.out ./cmd/tester
 
 test:
-	TESTER_DIR=$(shell pwd) go test -v ./internal/
+	go test -count=1 -v ./internal/...
 
-test_and_watch:
-	onchange '**/*' -- go test -v ./internal/
+test_with_pass_all: build
+	CODECRAFTERS_REPOSITORY_DIR=$(shell pwd)/internal/test_helpers/pass_all \
+	CODECRAFTERS_TEST_CASES_JSON='[{"slug":"jg4","tester_log_prefix":"stage-1","title":"Stage #1: Respond to a ping"},{"slug":"pf5","tester_log_prefix":"stage-2","title":"Stage #2: Correlate requests and reject unknown methods"},{"slug":"oo5","tester_log_prefix":"stage-3","title":"Stage #3: Reject malformed messages"},{"slug":"vj2","tester_log_prefix":"stage-4","title":"Stage #4: Complete the initialize handshake"},{"slug":"ar5","tester_log_prefix":"stage-5","title":"Stage #5: List tools"},{"slug":"iw6","tester_log_prefix":"stage-6","title":"Stage #6: Call a tool"},{"slug":"pv8","tester_log_prefix":"stage-7","title":"Stage #7: Reject requests before initialization"},{"slug":"qx3","tester_log_prefix":"stage-8","title":"Stage #8: Validate tool arguments"},{"slug":"fy9","tester_log_prefix":"stage-9","title":"Stage #9: List and read resources"},{"slug":"wr1","tester_log_prefix":"stage-10","title":"Stage #10: Serve a prompt template"}]' \
+	$(shell pwd)/dist/main.out
+
+record_fixtures:
+	CODECRAFTERS_RECORD_FIXTURES=true make test
 
 copy_course_file:
-	hub api \
-		repos/codecrafters-io/build-your-own-<fill_in_challenge_name>/contents/course-definition.yml \
-		| jq -r .content \
-		| base64 -d \
-		> internal/test_helpers/course_definition.yml
+	cp ../build-your-own-mcp-server/course-definition.yml internal/test_helpers/course_definition.yml
 
 update_tester_utils:
 	go get -u github.com/codecrafters-io/tester-utils
-
-setup:
-	echo "Setting up prerequisites"
-	## TODO: Insert prerequisites: These will be used by record-fixtures workflow
-	echo "Setup complete!"
