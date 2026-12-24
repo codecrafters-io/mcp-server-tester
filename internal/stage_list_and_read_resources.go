@@ -12,7 +12,7 @@ import (
 func testListAndReadResources(harness *test_case_harness.TestCaseHarness) error {
 	logger := harness.Logger
 
-	folder, err := newSharedFolder(harness, randomFiles(random.RandomInt(3, 5)))
+	folder, err := newSharedFolder(harness, withoutFinalNewline(randomFiles(random.RandomInt(3, 5))))
 	if err != nil {
 		return err
 	}
@@ -109,7 +109,7 @@ func testListAndReadResources(harness *test_case_harness.TestCaseHarness) error 
 	logger.Successf("resources/list returned one resource for each file")
 
 	// Cases: a server that changes the text, returns a different URI, or reads the same file whatever the URI is.
-	for _, file := range folder.twoRandomFiles() {
+	for _, file := range folder.oneOfEachEnding() {
 		if err := expectReadResource(session, file); err != nil {
 			return err
 		}
@@ -122,6 +122,9 @@ func testListAndReadResources(harness *test_case_harness.TestCaseHarness) error 
 		secret      string
 	}{
 		{"a file that doesn't exist", fileURI(folder.filePath(randomMissingFileName(folder))), ""},
+		// Cases: a server that looks a file up by its name alone, or that doesn't need the "file://".
+		{"a shared file's name in a different folder", fileURI(filepath.Join(folder.Parent, random.RandomElementFromArray(contentWords)+"-other", folder.randomFile().Name)), ""},
+		{"a shared file's path with no \"file://\"", folder.filePath(folder.randomFile().Name), ""},
 	}
 
 	for _, outside := range outsideFiles {

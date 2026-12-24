@@ -52,25 +52,28 @@ func testCorrelateRequestsAndRejectUnknownMethods(harness *test_case_harness.Tes
 
 	logger.Successf("Each ping got a response with its own id")
 
-	// Cases: a server that answers every request with a result, or turns a string id into a number in its errors.
-	method := randomUnknownMethod()
-	response, err := session.requestWithID(randomNumericStringID(), method, nil)
-	if err != nil {
-		return err
-	}
-
-	if err := response.expectError(-32601, "the unknown method "+method); err != nil {
-		if response.isError {
-			return fmt.Errorf("%v\nHint: an unknown method gets -32601 (Method not found). If your server rejects requests before initialize, check that the method exists before checking whether the session is initialized", err)
+	// Cases: a server that answers every request with a result, or turns every id into a string or a number in its
+	// errors.
+	for _, id := range random.ShuffleArray([]any{random.RandomInt(100, 1000), randomNumericStringID()}) {
+		method := randomUnknownMethod()
+		response, err := session.requestWithID(id, method, nil)
+		if err != nil {
+			return err
 		}
 
-		return err
+		if err := response.expectError(-32601, "the unknown method "+method); err != nil {
+			if response.isError {
+				return fmt.Errorf("%v\nHint: an unknown method gets -32601 (Method not found). If your server rejects requests before initialize, check that the method exists before checking whether the session is initialized", err)
+			}
+
+			return err
+		}
+
+		logger.Successf("The unknown method %s got error -32601", method)
 	}
 
-	logger.Successf("The unknown method got error -32601")
-
 	// Cases: a server that stops after an error, or handles ids differently after one.
-	response, err = session.requestWithID(randomWordID(), "ping", nil)
+	response, err := session.requestWithID(randomWordID(), "ping", nil)
 	if err != nil {
 		return err
 	}
@@ -85,14 +88,14 @@ func testCorrelateRequestsAndRejectUnknownMethods(harness *test_case_harness.Tes
 	return session.finish(true)
 }
 
-// randomPingIDs mixes integer and string ids. Strings look like numbers sometimes, so a server that parses them
-// gets caught.
+// randomPingIDs mixes integer and string ids. One string looks like a number, so a server that parses strings gets
+// caught, and one id is 0, which many languages treat as if there were none.
 func randomPingIDs() []any {
 	ids := []any{
-		random.RandomInt(1000, 5000),
+		random.RandomInt(1000, 10000),
 		randomWordID(),
 		randomNumericStringID(),
-		random.RandomInt(5000, 10000),
+		0,
 	}
 
 	return random.ShuffleArray(ids)

@@ -44,6 +44,21 @@ func (f *sharedFolder) twoRandomFiles() []textFile {
 	return random.RandomElementsFromArray(f.Files, 2)
 }
 
+// oneOfEachEnding returns the file that doesn't end in a newline (see withoutFinalNewline) and another one, in a random
+// order, so a program that adds or drops a final newline gets caught.
+func (f *sharedFolder) oneOfEachEnding() []textFile {
+	withNewline, without := []textFile{}, []textFile{}
+	for _, file := range f.Files {
+		if strings.HasSuffix(file.Contents, "\n") {
+			withNewline = append(withNewline, file)
+		} else {
+			without = append(without, file)
+		}
+	}
+
+	return random.ShuffleArray([]textFile{random.RandomElementFromArray(withNewline), random.RandomElementFromArray(without)})
+}
+
 func (f *sharedFolder) hasFile(name string) bool {
 	for _, file := range f.Files {
 		if file.Name == name {
@@ -99,7 +114,12 @@ func newSharedFolder(harness *test_case_harness.TestCaseHarness, files []textFil
 }
 
 func (f *sharedFolder) writeFile(logger *logger.Logger, file textFile) error {
-	logger.Infof("Writing %s in the shared folder:", file.Name)
+	ending := ""
+	if !strings.HasSuffix(file.Contents, "\n") {
+		ending = ", with no newline at the end"
+	}
+
+	logger.Infof("Writing %s in the shared folder%s:", file.Name, ending)
 	logFileContents(logger, file.Contents)
 
 	if err := os.WriteFile(f.filePath(file.Name), []byte(file.Contents), 0o644); err != nil {
@@ -149,6 +169,14 @@ func randomFiles(count int) []textFile {
 		files = append(files, textFile{Name: name, Contents: strings.Join(lines, "\n") + "\n"})
 	}
 
+	return files
+}
+
+// withoutFinalNewline takes the newline off the end of one of the files.
+func withoutFinalNewline(files []textFile) []textFile {
+	files = append([]textFile{}, files...)
+	index := random.RandomInt(0, len(files))
+	files[index].Contents = strings.TrimSuffix(files[index].Contents, "\n")
 	return files
 }
 

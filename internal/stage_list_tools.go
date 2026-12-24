@@ -113,12 +113,17 @@ func expectRequiredStringProperty(schema jsonField, property string) error {
 		return err
 	}
 
-	if _, err := schema.get("properties").object(); err != nil {
+	properties, err := schema.get("properties").object()
+	if err != nil {
 		return err
 	}
 
 	if err := schema.get("properties").get(property).get("type").equals("string"); err != nil {
 		return err
+	}
+
+	if len(properties) != 1 {
+		return fmt.Errorf("Expected %s to hold %q and nothing else, got %s", schema.get("properties").path, property, shortJSON(properties))
 	}
 
 	required := schema.get("required")

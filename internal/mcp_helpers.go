@@ -151,13 +151,27 @@ func expectToolError(response *rpcResponse, what string) (string, error) {
 		return "", fmt.Errorf("Expected a tool error for %s: a result with \"isError\": true. Got %s for %s", what, isError.describe(), isError.path)
 	}
 
-	if _, err := result.get("content").array(); err != nil {
+	content := result.get("content")
+	items, err := content.array()
+	if err != nil {
 		return "", err
 	}
 
-	text := toolResultText(result)
+	if len(items) != 1 {
+		return "", fmt.Errorf("Expected result.content of the tool error for %s to hold exactly 1 item, got %d: %s", what, len(items), shortJSON(items))
+	}
+
+	if err := content.at(0).get("type").equals("text"); err != nil {
+		return "", err
+	}
+
+	text, err := content.at(0).get("text").string()
+	if err != nil {
+		return "", err
+	}
+
 	if strings.TrimSpace(text) == "" {
-		return "", fmt.Errorf("Expected the tool error for %s to say what went wrong in its content's text, got %s\nHint: the model reads this text to fix its call and try again", what, shortJSON(result.get("content").value))
+		return "", fmt.Errorf("Expected the tool error for %s to say what went wrong in its content's text, got %s\nHint: the model reads this text to fix its call and try again", what, shortJSON(items))
 	}
 
 	return text, nil

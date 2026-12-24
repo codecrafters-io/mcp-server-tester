@@ -46,7 +46,7 @@ func testRejectMalformedMessages(harness *test_case_harness.TestCaseHarness) err
 	}
 
 	// Cases: a server that answers a notification, or knows one by its name instead of by its missing id.
-	for _, notification := range []string{"notifications/" + random.RandomElementFromArray(contentWords), randomUnknownMethod()} {
+	for _, notification := range []string{"notifications/" + random.RandomElementFromArray(contentWords), randomUnknownMethod(), "ping"} {
 		if err := session.sendNotification(notification, nil); err != nil {
 			return err
 		}
@@ -152,12 +152,16 @@ func randomInvalidRequests() []invalidRequest {
 
 	requests = random.ShuffleArray(requests)
 
-	// A message that isn't an object has no id to read. It goes last, as a server that reads fields from it
-	// is likely to crash.
-	requests = append(requests, invalidRequest{
-		description: "that isn't a JSON object",
-		line:        random.RandomElementFromArray([]string{`"ping"`, fmt.Sprintf("%d", random.RandomInt(1, 1000)), "true"}),
-	})
+	// A message that isn't an object has no id to read. These go last, as a server that reads fields from one
+	// is likely to crash. An array and null often get past a check that turns away the simpler values.
+	notObjects := []string{
+		random.RandomElementFromArray([]string{`"ping"`, fmt.Sprintf("%d", random.RandomInt(1, 1000)), "true"}),
+		fmt.Sprintf(`[{"jsonrpc": "2.0", "id": %d, "method": "ping"}]`, random.RandomInt(1, 1000)),
+		"null",
+	}
+	for _, line := range notObjects {
+		requests = append(requests, invalidRequest{description: fmt.Sprintf("that isn't a JSON object (%s)", line), line: line})
+	}
 
 	return requests
 }
