@@ -52,9 +52,9 @@ func testCorrelateRequestsAndRejectUnknownMethods(harness *test_case_harness.Tes
 
 	logger.Successf("Each ping got a response with its own id")
 
-	// Cases: a server that answers every request with a result, or turns every id into a string or a number in its
-	// errors.
-	for _, id := range random.ShuffleArray([]any{random.RandomInt(100, 1000), randomNumericStringID()}) {
+	// Cases: a server that answers every request with a result, turns every id into a string or a number in its
+	// errors, or leaves out an id of 0 there.
+	for _, id := range random.ShuffleArray([]any{0, random.RandomInt(100, 1000), randomNumericStringID()}) {
 		method := randomUnknownMethod()
 		response, err := session.requestWithID(id, method, nil)
 		if err != nil {

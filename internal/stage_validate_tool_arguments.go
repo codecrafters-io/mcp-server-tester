@@ -100,24 +100,22 @@ func testValidateToolArguments(harness *test_case_harness.TestCaseHarness) error
 
 	logger.Successf("A number as \"path\" gave a tool error that names it, without running the tool")
 
-	// Case: a server that only rejects numbers.
-	wrongType := random.RandomElementFromArray([]struct {
-		description string
-		value       any
-	}{
-		{"an array", []any{random.RandomElementFromArray(contentWords)}},
-		{"an object", object("text", random.RandomElementFromArray(contentWords))},
-	})
-	response, err = session.callTool("find_in_files", object("query", wrongType.value))
-	if err != nil {
-		return withCrashHint(err, "check the arguments against the tool's inputSchema (query must be a string) before running the tool")
-	}
+	// Cases: a server that only rejects numbers, or that takes null for a string.
+	for _, call := range []struct{ tool, argument string }{{"find_in_files", "query"}, {"read_text_file", "path"}} {
+		for _, wrongType := range []namedValue{randomArrayOrObject(), {"null", nil}} {
+			what := fmt.Sprintf("%s with %s as %q", call.tool, wrongType.description, call.argument)
+			response, err = session.callTool(call.tool, object(call.argument, wrongType.value))
+			if err != nil {
+				return withCrashHint(err, fmt.Sprintf("check the arguments against the tool's inputSchema (%s must be a string) before running the tool", call.argument))
+			}
 
-	if err := expectArgumentError(response, fmt.Sprintf("find_in_files with %s as \"query\"", wrongType.description), "query"); err != nil {
-		return err
-	}
+			if err := expectArgumentError(response, what, call.argument); err != nil {
+				return err
+			}
 
-	logger.Successf("%s as \"query\" gave a tool error that names it", strings.ToUpper(wrongType.description[:1])+wrongType.description[1:])
+			logger.Successf("%s gave a tool error that names it", what)
+		}
+	}
 
 	// Case: a server that treats the optional "arguments" field as required, and answers with -32602 instead of
 	// treating a call without "arguments" like one with "arguments": {}.
@@ -199,6 +197,16 @@ func expectArgumentError(response *rpcResponse, what string, field string) error
 // language itself can hold it inside a longer one: Python's open() asks for "os.PathLike".
 func namesField(text string, field string) bool {
 	return regexp.MustCompile(`(?i)(^|[^a-z])` + regexp.QuoteMeta(field) + `([^a-z]|$)`).MatchString(text)
+}
+
+type namedValue struct {
+	description string
+	value       any
+}
+
+func randomArrayOrObject() namedValue {
+	word := random.RandomElementFromArray(contentWords)
+	return random.RandomElementFromArray([]namedValue{{"an array", []any{word}}, {"an object", object("text", word)}})
 }
 
 // randomNonStringName is a call whose name isn't a string. Looking up an array or an object crashes in many languages,

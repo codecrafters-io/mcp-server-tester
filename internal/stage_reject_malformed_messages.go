@@ -150,6 +150,12 @@ func randomInvalidRequests() []invalidRequest {
 		{"with an object as \"method\"", fmt.Sprintf(`{"jsonrpc": "2.0", "id": %d, "method": {"name": "ping"}}`, id), id},
 	}))
 
+	// With no id it looks like a notification, but it isn't a valid message, so it still gets an error.
+	requests = append(requests, invalidRequest{
+		description: "with \"jsonrpc\": \"1.0\" and no \"id\"",
+		line:        `{"jsonrpc": "1.0", "method": "ping"}`,
+	})
+
 	requests = random.ShuffleArray(requests)
 
 	// A message that isn't an object has no id to read. These go last, as a server that reads fields from one

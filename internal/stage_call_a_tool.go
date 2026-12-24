@@ -200,12 +200,13 @@ type outsideFile struct {
 }
 
 // writeOutsideFiles writes a file in the shared folder's parent, and one in a sibling folder whose name starts
-// with the shared folder's name, which catches a server that only checks a path's prefix.
+// with the shared folder's name, which catches a server that only checks a path's prefix. Both have the name of a file
+// in the shared folder, which catches a server that drops the rest of the path and reads that one.
 func writeOutsideFiles(harness *test_case_harness.TestCaseHarness, folder *sharedFolder) ([]outsideFile, error) {
-	folderName := filepath.Base(folder.Path)
+	shared := folder.twoRandomFiles()
 	relativePaths := []string{
-		fmt.Sprintf("%s-%d.txt", random.RandomElementFromArray(contentWords), random.RandomInt(1, 100)),
-		filepath.Join(folderName+"-private", fmt.Sprintf("%s.txt", random.RandomElementFromArray(contentWords))),
+		shared[0].Name,
+		filepath.Join(filepath.Base(folder.Path)+"-private", shared[1].Name),
 	}
 
 	files := []outsideFile{}
