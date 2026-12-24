@@ -4,12 +4,16 @@ short_name: "MCP Server"
 release_status: "alpha"
 
 description_md: |-
-  The Model Context Protocol (MCP) is how AI apps like Claude Desktop use tools and data from other programs. In this challenge, you'll build a real, working MCP server from scratch, with no SDK. It shares a folder: a model can read its files, search them and pull them into a prompt. When you're done, you can plug it into Claude Desktop or the MCP Inspector and watch it work.
+  How does an AI app like Claude Desktop read your files or run a search for you? It uses the Model Context Protocol (MCP). The app starts a small program called an MCP server and swaps JSON messages with it. The server offers tools a model can call, data it can read and prompts a user can pick.
+
+  In this challenge, you'll build your own MCP server from scratch, with no SDK.
+
+  Your server will share a folder, let a model read and search its files, and offer a prompt that asks the model to summarize one. When you're done, you can add it to Claude Desktop or open it in the MCP Inspector and watch it work.
 
   Along the way, you'll learn about JSON-RPC, the initialize handshake, capability negotiation, JSON Schema validation and more.
 
 short_description_md: |-
-  Placeholder: still to be written.
+  Learn about JSON-RPC, the MCP handshake, tools, resources and more
 
 completion_percentage: 5
 
@@ -30,60 +34,99 @@ languages:
 marketing:
   difficulty: medium
   sample_extension_idea_title: "Streamable HTTP"
-  sample_extension_idea_description: "Placeholder: still to be written."
+  sample_extension_idea_description: "An MCP server that remote clients can reach over HTTP"
   frequently_asked_questions:
     - question_markdown: "What exactly will I build?"
       answer_markdown: |-
-        Placeholder: still to be written.
+        You'll build a local MCP server from scratch, with no SDK. It speaks the 2025-11-25 revision of the Model Context Protocol over stdin and stdout, and shares one folder of text files.
+
+        By the end of the base stages, your server completes the `initialize` handshake, runs two tools that read and search the folder, serves its files as resources, and fills in a `summarize_file` prompt. You can add it to Claude Desktop or open it in the MCP Inspector.
+
+        As you progress, you'll implement advanced features like:
+
+        - Stateless MCP, from the 2026-07-28 revision
+        - Streamable HTTP, so remote clients can connect
+        - Pagination for long lists
+        - Structured tool output
+        - Resource templates
+        - Change notifications when the folder changes
+        - Progress reports and cancellation for long searches
+
+        At the end, you'll have a GitHub repo to show off.
     - question_markdown: "What exactly will I learn?"
       answer_markdown: |-
-        Placeholder: still to be written.
+        In the first 11 stages, you'll learn:
+
+        - How JSON-RPC requests, responses, notifications and error codes work
+        - How a client and server start a session and negotiate a protocol version
+        - How servers advertise capabilities, so clients know what to ask for
+        - How tools are described with JSON Schema, called, and checked before they run
+        - The difference between a protocol error and a tool error
+        - How resources and prompts let users and apps pull data into a conversation
+
+        As your code gets complex, you'll be forced to structure and refactor it, to avoid regressions and to make adding new features easier.
     - question_markdown: "Why should I build such a project?"
       answer_markdown: |-
-        Placeholder: still to be written.
+        MCP is how AI apps like Claude Desktop reach tools and data in other programs. SDKs hide the protocol, so its rules can surprise you when something breaks. This challenge explains them, one message at a time:
+
+        - A server never answers a notification, not even with an error. `{"jsonrpc": "2.0", "method": "notifications/initialized"}` gets no reply at all.
+        - A client asking for protocol version `"1900-01-01"` still gets a result. The server answers with the version it supports, `"2025-11-25"`, and the client decides.
+        - A bad tool argument isn't an error response. It's a normal result with `"isError": true`, so the model can read the message and try again.
+
+        When you're done, your server works with real MCP hosts. You can add it to Claude Desktop and ask a model to search your folder.
     - question_markdown: "What are the prerequisites for this challenge?"
       answer_markdown: |-
-        Placeholder: still to be written.
+        You should be comfortable writing code in any one language and using Git. No prior experience with MCP or JSON-RPC is required.
+
+        Most learners pick up the required concepts (JSON-RPC, the initialize handshake, JSON Schema) as they go.
+
+        What matters most is curiosity and persistence. You'll develop intuition by exploring, debugging, and discovering solutions yourself.
+
+        While we will make it extremely simple to get started, don't expect this to be a follow-along tutorial.
   testimonials: []
 
 stages:
   - slug: "jg4"
     name: "Respond to a ping"
     difficulty: very_easy
-    marketing_md: "Placeholder: still to be written."
+    marketing_md: "In this stage, you'll make your server answer a `ping` request over stdin and stdout."
   - slug: "pf5"
-    name: "Correlate requests and reject unknown methods"
+    name: "Request IDs and errors"
     difficulty: easy
-    marketing_md: "Placeholder: still to be written."
+    marketing_md: "In this stage, you'll match each response to its request ID and reject unknown methods."
   - slug: "oo5"
     name: "Reject malformed messages"
     difficulty: medium
-    marketing_md: "Placeholder: still to be written."
+    marketing_md: "In this stage, you'll answer broken messages with errors and stay silent on notifications."
   - slug: "vj2"
     name: "Complete the initialize handshake"
     difficulty: medium
-    marketing_md: "Placeholder: still to be written."
+    marketing_md: "In this stage, you'll implement the `initialize` handshake and negotiate the protocol version."
   - slug: "ar5"
     name: "List tools"
     difficulty: easy
-    marketing_md: "Placeholder: still to be written."
+    marketing_md: "In this stage, you'll advertise two tools and describe their inputs with JSON Schema."
   - slug: "iw6"
     name: "Call a tool"
     difficulty: medium
-    marketing_md: "Placeholder: still to be written."
+    marketing_md: "In this stage, you'll run your `read_text_file` tool with `tools/call`."
+  - slug: "hq2"
+    name: "Search the shared folder"
+    difficulty: easy
+    marketing_md: "In this stage, you'll run your `find_in_files` tool, which searches every file in the folder."
   - slug: "pv8"
     name: "Reject requests before initialization"
     difficulty: easy
-    marketing_md: "Placeholder: still to be written."
+    marketing_md: "In this stage, you'll make your server refuse tool requests until the handshake is done."
   - slug: "qx3"
     name: "Validate tool arguments"
     difficulty: medium
-    marketing_md: "Placeholder: still to be written."
+    marketing_md: "In this stage, you'll check tool calls and their arguments before running any tool."
   - slug: "fy9"
     name: "List and read resources"
     difficulty: medium
-    marketing_md: "Placeholder: still to be written."
+    marketing_md: "In this stage, you'll share the folder's files as resources that clients can list and read."
   - slug: "wr1"
     name: "Serve a prompt template"
     difficulty: medium
-    marketing_md: "Placeholder: still to be written."
+    marketing_md: "In this stage, you'll serve a `summarize_file` prompt template that the user fills in."
