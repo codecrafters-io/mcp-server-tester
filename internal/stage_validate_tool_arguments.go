@@ -99,6 +99,23 @@ func testValidateToolArguments(harness *test_case_harness.TestCaseHarness) error
 
 	logger.Successf("A number as \"path\" gave a tool error that names it, without running the tool")
 
+	// Case: a server that treats the optional "arguments" field as required, and answers with -32602 instead of
+	// treating a call without "arguments" like one with "arguments": {}.
+	response, err = session.request("tools/call", object("name", "read_text_file"))
+	if err != nil {
+		return withCrashHint(err, "\"arguments\" is optional on tools/call; treat a call without it like \"arguments\": {}, then report the missing required argument as a tool error")
+	}
+
+	if response.isError {
+		return fmt.Errorf("Expected a tool error for read_text_file with no \"arguments\": a result with \"isError\": true. Got a JSON-RPC error with code %s instead\nHint: \"arguments\" is optional on tools/call. Treat a call without it like \"arguments\": {}, so a missing required argument gets a tool error", describeErrorCode(response.errorCode))
+	}
+
+	if err := expectArgumentError(response, "read_text_file with no \"arguments\"", "path"); err != nil {
+		return err
+	}
+
+	logger.Successf("tools/call with no \"arguments\" gave a tool error that names \"path\"")
+
 	// Cases: calls that aren't valid tools/call requests at all. These are protocol errors, not tool errors.
 	invalidCalls := []struct {
 		description string
@@ -113,11 +130,11 @@ func testValidateToolArguments(harness *test_case_harness.TestCaseHarness) error
 	for _, invalidCall := range invalidCalls {
 		response, err := session.request("tools/call", invalidCall.params)
 		if err != nil {
-			return withCrashHint(err, "check that \"name\" is a known tool and that \"arguments\" is an object before reading anything from them, and answer with error -32602 if not")
+			return withCrashHint(err, "check that \"name\" is a known tool and that \"arguments\", when present, is an object before reading anything from them, and answer with error -32602 if not")
 		}
 
 		if err := response.expectError(-32602, "tools/call with "+invalidCall.description); err != nil {
-			return fmt.Errorf("%v\nHint: a call that names no known tool, or whose arguments aren't an object, isn't a valid tools/call request, so it gets a JSON-RPC error", err)
+			return fmt.Errorf("%v\nHint: a call that names no known tool, or whose arguments (when present) aren't an object, isn't a valid tools/call request, so it gets a JSON-RPC error", err)
 		}
 
 		logger.Successf("tools/call with %s got error -32602", invalidCall.description)
