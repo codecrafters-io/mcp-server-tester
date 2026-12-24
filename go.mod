@@ -4,7 +4,7 @@ go 1.24.0
 
 toolchain go1.24.2
 
-require github.com/codecrafters-io/tester-utils v0.4.15
+require github.com/codecrafters-io/tester-utils v0.4.18
 
 // Use this to test locally
 // replace github.com/codecrafters-io/tester-utils v0.2.0 => /Users/rohitpaulk/experiments/codecrafters/tester-utils
