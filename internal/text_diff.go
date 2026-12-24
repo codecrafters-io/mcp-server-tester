@@ -19,6 +19,10 @@ func describeTextDifference(expected string, actual string) string {
 		return "your text ends with an extra newline (\"\\n\") that isn't in the file. Return the file's contents unchanged"
 	}
 
+	if actual == strings.ReplaceAll(expected, "\r\n", "\n") {
+		return "the file's lines end with \"\\r\\n\", but yours end with \"\\n\". Read the file without converting its line endings"
+	}
+
 	expectedLines := strings.Split(expected, "\n")
 	actualLines := strings.Split(actual, "\n")
 

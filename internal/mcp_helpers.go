@@ -139,7 +139,7 @@ func toolResultText(result jsonField) string {
 // not a JSON-RPC error. It returns the text of the result's content.
 func expectToolError(response *rpcResponse, what string) (string, error) {
 	if response.isError {
-		return "", fmt.Errorf("Expected a tool error for %s: a result with \"isError\": true. Got a JSON-RPC error with code %s instead\nHint: when a tool fails or gets bad arguments, the server reports it in the result, so the model can read it and try again", what, describeErrorCode(response.errorCode))
+		return "", fmt.Errorf("Expected a tool error for %s: a result with \"isError\": true. Got a JSON-RPC error with code %s instead\nHint: the tools/call request itself is valid here, so say what went wrong with %s in the result, where the model can read it and try again. A JSON-RPC error is for a broken request, such as one with an unknown tool name", what, describeErrorCode(response.errorCode), what)
 	}
 
 	result := response.result
@@ -189,6 +189,7 @@ func expectNoLeak(response *rpcResponse, secret string, what string) error {
 // expectNoFileText checks that a response doesn't contain any line of a file in the shared folder.
 func expectNoFileText(response *rpcResponse, file textFile, what string) error {
 	for _, line := range splitFileLines(file.Contents) {
+		line = strings.TrimSuffix(line, "\r")
 		if strings.Contains(response.raw, line) {
 			return fmt.Errorf("Expected the response to %s not to contain the text of %s, but it contains %q, a line of that file", what, file.Name, line)
 		}

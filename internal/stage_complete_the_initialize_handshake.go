@@ -21,7 +21,7 @@ func testCompleteTheInitializeHandshake(harness *test_case_harness.TestCaseHarne
 		return err
 	}
 
-	if err := expectInitializeResult(session, protocolVersion); err != nil {
+	if err := expectInitializeResult(session, session.newID(), protocolVersion); err != nil {
 		return err
 	}
 
@@ -43,15 +43,19 @@ func testCompleteTheInitializeHandshake(harness *test_case_harness.TestCaseHarne
 	}
 
 	// Cases: a server that echoes whatever version the client asks for, or any version that isn't too old. MCP never
-	// had a revision with either date.
-	for _, unsupportedVersion := range []string{"1900-01-01", "2025-12-31"} {
+	// had a revision with either date. One request has a string id, for a server that turns this one into a number.
+	requests := []struct {
+		id      any
+		version string
+	}{{session.newID(), "1900-01-01"}, {randomNumericStringID(), "2025-12-31"}}
+	for _, request := range requests {
 		logger.Infof("Starting a new session, asking for a protocol version the server doesn't support")
 		session, err = startSession(harness, folder)
 		if err != nil {
 			return err
 		}
 
-		if err := expectInitializeResult(session, unsupportedVersion); err != nil {
+		if err := expectInitializeResult(session, request.id, request.version); err != nil {
 			return err
 		}
 
@@ -65,8 +69,8 @@ func testCompleteTheInitializeHandshake(harness *test_case_harness.TestCaseHarne
 	return nil
 }
 
-func expectInitializeResult(session *mcpSession, requestedVersion string) error {
-	response, err := session.request("initialize", initializeParams(requestedVersion))
+func expectInitializeResult(session *mcpSession, id any, requestedVersion string) error {
+	response, err := session.requestWithID(id, "initialize", initializeParams(requestedVersion))
 	if err != nil {
 		return err
 	}

@@ -3,7 +3,9 @@ package internal
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"path/filepath"
+	"slices"
 	"time"
 
 	"github.com/codecrafters-io/tester-utils/logger"
@@ -221,6 +223,12 @@ func (s *mcpSession) readResponse(waitingFor string) (*rpcResponse, error) {
 
 	if _, hasMethod := message["method"]; hasMethod {
 		return nil, fmt.Errorf("Expected %s, got a message with a \"method\", which makes it a request or a notification, not a response", waitingFor)
+	}
+
+	for _, key := range slices.Sorted(maps.Keys(message)) {
+		if !slices.Contains([]string{"jsonrpc", "id", "result", "error"}, key) {
+			return nil, fmt.Errorf("Expected %s to hold only \"jsonrpc\", \"id\", and either \"result\" or \"error\", but it also has %q\nHint: MCP clients can refuse a response that has any other field", waitingFor, key)
+		}
 	}
 
 	response := &rpcResponse{raw: raw, id: root.get("id"), result: root.get("result")}

@@ -100,9 +100,9 @@ func testValidateToolArguments(harness *test_case_harness.TestCaseHarness) error
 
 	logger.Successf("A number as \"path\" gave a tool error that names it, without running the tool")
 
-	// Cases: a server that only rejects numbers, or that takes null for a string.
+	// Cases: a server that only rejects numbers, or that takes null or true for a string.
 	for _, call := range []struct{ tool, argument string }{{"find_in_files", "query"}, {"read_text_file", "path"}} {
-		for _, wrongType := range []namedValue{randomArrayOrObject(), {"null", nil}} {
+		for _, wrongType := range []namedValue{randomArrayOrObject(), {"null", nil}, {"true", true}} {
 			what := fmt.Sprintf("%s with %s as %q", call.tool, wrongType.description, call.argument)
 			response, err = session.callTool(call.tool, object(call.argument, wrongType.value))
 			if err != nil {
@@ -143,6 +143,7 @@ func testValidateToolArguments(harness *test_case_harness.TestCaseHarness) error
 		{"\"arguments\" set to a string", object("name", "read_text_file", "arguments", folder.randomFile().Name)},
 		randomNonObjectArguments(folder),
 		{"\"arguments\" set to an empty array", object("name", "read_text_file", "arguments", []any{})},
+		{"\"arguments\" set to null", object("name", "read_text_file", "arguments", nil)},
 		randomFalsyArguments(),
 	}
 

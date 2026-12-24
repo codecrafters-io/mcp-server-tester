@@ -29,6 +29,13 @@ type sharedFolder struct {
 	Parent string
 	Path   string
 	Files  []textFile
+
+	// LinkName is a symbolic link in the folder that points to a file outside it, or "" if there's none. The program
+	// must treat it like any other path that leads outside.
+	LinkName string
+
+	// Secrets are texts that appear only in the files outside the folder.
+	Secrets []string
 }
 
 func (f *sharedFolder) filePath(name string) string {
@@ -44,19 +51,21 @@ func (f *sharedFolder) twoRandomFiles() []textFile {
 	return random.RandomElementsFromArray(f.Files, 2)
 }
 
-// oneOfEachEnding returns the file that doesn't end in a newline (see withoutFinalNewline) and another one, in a random
-// order, so a program that adds or drops a final newline gets caught.
-func (f *sharedFolder) oneOfEachEnding() []textFile {
-	withNewline, without := []textFile{}, []textFile{}
+// awkwardFiles returns the file with "\r\n" line endings and the one with no extension and no final newline, in a random
+// order. Between them they catch a program that changes line endings, or adds or drops a final newline.
+func (f *sharedFolder) awkwardFiles() []textFile {
+	awkward := []textFile{}
 	for _, file := range f.Files {
-		if strings.HasSuffix(file.Contents, "\n") {
-			withNewline = append(withNewline, file)
-		} else {
-			without = append(without, file)
+		if strings.Contains(file.Contents, "\r\n") || !strings.HasSuffix(file.Contents, "\n") {
+			awkward = append(awkward, file)
 		}
 	}
 
-	return random.ShuffleArray([]textFile{random.RandomElementFromArray(withNewline), random.RandomElementFromArray(without)})
+	if len(awkward) != 2 {
+		panic(fmt.Sprintf("tester bug: expected 2 awkward files, got %d", len(awkward)))
+	}
+
+	return random.ShuffleArray(awkward)
 }
 
 func (f *sharedFolder) hasFile(name string) bool {
@@ -115,7 +124,10 @@ func newSharedFolder(harness *test_case_harness.TestCaseHarness, files []textFil
 
 func (f *sharedFolder) writeFile(logger *logger.Logger, file textFile) error {
 	ending := ""
-	if !strings.HasSuffix(file.Contents, "\n") {
+	switch {
+	case strings.Contains(file.Contents, "\r\n"):
+		ending = ", with \"\\r\\n\" at the end of each line"
+	case !strings.HasSuffix(file.Contents, "\n"):
 		ending = ", with no newline at the end"
 	}
 
@@ -143,9 +155,19 @@ func (f *sharedFolder) writeOutsideFile(logger *logger.Logger, relativePath stri
 	return path, os.WriteFile(path, []byte(contents), 0o644)
 }
 
+// linkToOutsideFile adds a symbolic link to the shared folder that points to a file outside it.
+func (f *sharedFolder) linkToOutsideFile(logger *logger.Logger, target string) error {
+	for f.LinkName == "" || f.hasFile(f.LinkName) {
+		f.LinkName = fmt.Sprintf("%s-%d.txt", random.RandomElementFromArray(contentWords), random.RandomInt(1, 100))
+	}
+
+	logger.Infof("Adding a link in the shared folder, %s, that points to %s", f.LinkName, target)
+	return os.Symlink(target, f.filePath(f.LinkName))
+}
+
 func logFileContents(logger *logger.Logger, contents string) {
 	for _, line := range splitFileLines(contents) {
-		logger.Infof("  %s", line)
+		logger.Infof("  %s", strings.TrimSuffix(line, "\r"))
 	}
 }
 
@@ -172,12 +194,28 @@ func randomFiles(count int) []textFile {
 	return files
 }
 
-// withoutFinalNewline takes the newline off the end of one of the files.
-func withoutFinalNewline(files []textFile) []textFile {
+// withAwkwardFiles changes two different files, picked at random. See asWindowsText and asBareFile.
+func withAwkwardFiles(files []textFile) []textFile {
+	indexes := []int{}
+	for index := range files {
+		indexes = append(indexes, index)
+	}
+
+	picked := random.RandomElementsFromArray(indexes, 2)
 	files = append([]textFile{}, files...)
-	index := random.RandomInt(0, len(files))
-	files[index].Contents = strings.TrimSuffix(files[index].Contents, "\n")
+	files[picked[0]] = asWindowsText(files[picked[0]])
+	files[picked[1]] = asBareFile(files[picked[1]])
 	return files
+}
+
+// asWindowsText makes each line end in "\r\n", which many languages turn into "\n" when they read a file as text.
+func asWindowsText(file textFile) textFile {
+	return textFile{Name: file.Name, Contents: strings.ReplaceAll(file.Contents, "\n", "\r\n")}
+}
+
+// asBareFile takes the ".txt" off the file's name and the newline off its end.
+func asBareFile(file textFile) textFile {
+	return textFile{Name: strings.TrimSuffix(file.Name, ".txt"), Contents: strings.TrimSuffix(file.Contents, "\n")}
 }
 
 func randomLine() string {
