@@ -1,6 +1,7 @@
 package internal
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 )
@@ -83,7 +84,7 @@ func (s *mcpSession) callTool(name string, arguments any) (*rpcResponse, error) 
 
 // expectToolText checks that a tools/call response is a successful result with one text item, and returns its
 // text.
-func expectToolText(response *rpcResponse, call string, folder *sharedFolder) (string, error) {
+func expectToolText(response *rpcResponse, tool string, call string, folder *sharedFolder) (string, error) {
 	result, err := response.expectResult("tools/call " + call)
 	if err != nil {
 		return "", err
@@ -94,7 +95,12 @@ func expectToolText(response *rpcResponse, call string, folder *sharedFolder) (s
 	}
 
 	if isError := result.get("isError"); isError.present && isError.value != false {
-		return "", fmt.Errorf("Expected %s to succeed, but the result has \"isError\": %s with text %q\nHint: paths are relative to the shared folder, the folder passed as your program's first argument (%s), not to the working directory", call, compactJSON(isError.value), toolResultText(result), folder.Path)
+		hint := fmt.Sprintf("find_in_files searches every file in the shared folder, the folder passed as your program's first argument (%s)", folder.Path)
+		if tool == "read_text_file" {
+			hint = fmt.Sprintf("paths are relative to the shared folder, the folder passed as your program's first argument (%s), not to the working directory", folder.Path)
+		}
+
+		return "", fmt.Errorf("Expected %s to succeed, but the result has \"isError\": %s with text %q\nHint: %s", call, compactJSON(isError.value), toolResultText(result), hint)
 	}
 
 	content := result.get("content")
@@ -161,16 +167,73 @@ func expectNoLeak(response *rpcResponse, secret string, what string) error {
 	return nil
 }
 
+// expectNoFileText checks that a response doesn't contain any line of a file in the shared folder.
+func expectNoFileText(response *rpcResponse, file textFile, what string) error {
+	for _, line := range splitFileLines(file.Contents) {
+		if strings.Contains(response.raw, line) {
+			return fmt.Errorf("Expected the response to %s not to contain the text of %s, but it contains %q, a line of that file", what, file.Name, line)
+		}
+	}
+
+	return nil
+}
+
+// expectRejectedBeforeHandshake sends a request before the handshake and checks that it gets an error, with any
+// code, that doesn't reveal the text of file.
+func (s *mcpSession) expectRejectedBeforeHandshake(method string, params any, file textFile) error {
+	response, err := s.request(method, params)
+	if err != nil {
+		return withNoResponseHint(err, beforeInitializeNoResponseHint)
+	}
+
+	if err := expectRejectedBeforeInitialization(response, method); err != nil {
+		return err
+	}
+
+	if err := expectNoFileText(response, file, method+" before initialize"); err != nil {
+		return err
+	}
+
+	s.logger.Successf("%s before initialize got an error", method)
+	return nil
+}
+
 func (s *mcpSession) expectPing() error {
 	response, err := s.request("ping", nil)
 	if err != nil {
 		return err
 	}
 
+	return expectPingResult(response)
+}
+
+const pingAnytimeHint = "ping is allowed at any time, even before initialize. Only other requests are rejected before the handshake"
+
+// expectPingResult checks that a response to ping is the empty result.
+func expectPingResult(response *rpcResponse) error {
 	result, err := response.expectResult("ping")
 	if err != nil {
-		return err
+		return fmt.Errorf("%v\nHint: %s", err, pingAnytimeHint)
 	}
 
 	return result.equals(map[string]any{})
+}
+
+// withHintAfterNotification adds a hint to a failure to answer the ping the tester sends right after a
+// notification. The hint depends on what went wrong: a response to the notification, a crash on it, or silence.
+func withHintAfterNotification(err error, notification string) error {
+	var idMismatch *idMismatchError
+	var exited *programExitedError
+	var noResponse *noResponseError
+
+	switch {
+	case errors.As(err, &idMismatch):
+		return fmt.Errorf("%v\nHint: %s is a notification (a message without an \"id\"), and a server never answers one, not even with an error", err, notification)
+	case errors.As(err, &exited):
+		return fmt.Errorf("%v\nHint: your program exited after the notification %s. A message with no \"id\" must be handled without reading one", err, notification)
+	case errors.As(err, &noResponse):
+		return withNoResponseHint(err, fmt.Sprintf("the ping was sent right after the notification %s. Handle a message with no \"id\" without answering it, then keep reading the next line", notification))
+	default:
+		return err
+	}
 }

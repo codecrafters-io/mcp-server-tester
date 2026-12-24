@@ -1,6 +1,7 @@
 package internal
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 
@@ -150,5 +151,40 @@ func TestExpectIDComparesTypes(t *testing.T) {
 	response = &rpcResponse{id: rootField("id", mustDecodeJSON(`42`))}
 	if err := response.expectID(42, "ping"); err != nil {
 		t.Errorf("Expected id 42 to match, got %v", err)
+	}
+}
+
+func TestHintAfterNotificationDependsOnTheFailure(t *testing.T) {
+	cases := []struct {
+		err  error
+		hint string
+	}{
+		{&idMismatchError{"wrong id"}, "a server never answers one"},
+		{&programExitedError{"exited"}, "must be handled without reading one"},
+		{&noResponseError{"silent", "general hint"}, "keep reading the next line"},
+	}
+
+	for _, c := range cases {
+		got := withHintAfterNotification(c.err, "notifications/test").Error()
+		if !strings.Contains(got, c.hint) {
+			t.Errorf("Expected the hint for %T to contain %q, got %q", c.err, c.hint, got)
+		}
+	}
+
+	other := fmt.Errorf("Expected a result for ping")
+	if got := withHintAfterNotification(other, "notifications/test"); got != other {
+		t.Errorf("Expected another failure to keep its message, got %q", got.Error())
+	}
+}
+
+func TestNoResponseHintReplacesOnlyTheHint(t *testing.T) {
+	err := withNoResponseHint(&noResponseError{"no response", "general hint"}, "specific hint")
+	if err.Error() != "no response\nHint: specific hint" {
+		t.Errorf("Expected the hint to be replaced, got %q", err.Error())
+	}
+
+	other := fmt.Errorf("stdout closed")
+	if withNoResponseHint(other, "specific hint") != other {
+		t.Errorf("Expected a failure that isn't a missing response to stay as it is")
 	}
 }

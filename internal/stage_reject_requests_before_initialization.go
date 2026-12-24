@@ -24,7 +24,7 @@ func testRejectRequestsBeforeInitialization(harness *test_case_harness.TestCaseH
 	// Case: a server that serves tools before the handshake.
 	response, err := session.request("tools/list", nil)
 	if err != nil {
-		return err
+		return withNoResponseHint(err, beforeInitializeNoResponseHint)
 	}
 
 	if err := expectRejectedBeforeInitialization(response, "tools/list"); err != nil {
@@ -37,7 +37,7 @@ func testRejectRequestsBeforeInitialization(harness *test_case_harness.TestCaseH
 	file := folder.randomFile()
 	response, err = session.callTool("read_text_file", object("path", file.Name))
 	if err != nil {
-		return err
+		return withNoResponseHint(err, beforeInitializeNoResponseHint)
 	}
 
 	if err := expectRejectedBeforeInitialization(response, "tools/call"); err != nil {
@@ -52,7 +52,7 @@ func testRejectRequestsBeforeInitialization(harness *test_case_harness.TestCaseH
 
 	// Case: a server that rejects ping too.
 	if err := session.expectPing(); err != nil {
-		return fmt.Errorf("%v\nHint: ping is allowed before initialization", err)
+		return err
 	}
 
 	logger.Successf("ping still works before initialization")
@@ -68,6 +68,8 @@ func testRejectRequestsBeforeInitialization(harness *test_case_harness.TestCaseH
 
 	return session.finish(true)
 }
+
+const beforeInitializeNoResponseHint = "a request sent before initialize still gets a response: an error"
 
 func expectRejectedBeforeInitialization(response *rpcResponse, method string) error {
 	if !response.isError {

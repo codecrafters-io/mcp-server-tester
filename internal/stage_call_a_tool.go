@@ -45,7 +45,7 @@ func testCallATool(harness *test_case_harness.TestCaseHarness) error {
 		return err
 	}
 
-	text, err := expectToolText(response, fmt.Sprintf("find_in_files with query %q", query), folder)
+	text, err := expectToolText(response, "find_in_files", fmt.Sprintf("find_in_files with query %q", query), folder)
 	if err != nil {
 		return err
 	}
@@ -70,24 +70,37 @@ func testCallATool(harness *test_case_harness.TestCaseHarness) error {
 
 	logger.Successf("A file that doesn't exist gave a tool error")
 
-	// Cases: a server that follows ".." out of the folder, or checks only that the path starts with the
-	// folder's path.
+	// Cases: a server that follows ".." out of the folder, checks only that the path starts with the folder's
+	// path, or opens an absolute path as it is instead of inside the folder.
+	type outsidePath struct {
+		path   string
+		what   string
+		hint   string
+		secret string
+	}
+	outsidePaths := []outsidePath{}
 	for _, outside := range outsideFiles {
-		response, err = session.callTool("read_text_file", object("path", outside.pathFromFolder))
+		outsidePaths = append(outsidePaths, outsidePath{outside.pathFromFolder, "a path that leads outside the shared folder", "a path that resolves to somewhere outside the shared folder gives a tool error", outside.secret})
+	}
+	for _, outside := range outsideFiles {
+		outsidePaths = append(outsidePaths, outsidePath{outside.absolutePath, "the absolute path of a file outside the shared folder", "an absolute path must not reach a file outside the shared folder: reject it, or treat it as relative to the folder", outside.secret})
+	}
+
+	for _, outsidePath := range outsidePaths {
+		response, err = session.callTool("read_text_file", object("path", outsidePath.path))
 		if err != nil {
 			return err
 		}
 
-		what := "a path that leads outside the shared folder"
-		if err := expectNoLeak(response, outside.secret, "read_text_file "+outside.pathFromFolder); err != nil {
+		if err := expectNoLeak(response, outsidePath.secret, "read_text_file "+outsidePath.path); err != nil {
+			return fmt.Errorf("%v\nHint: %s", err, outsidePath.hint)
+		}
+
+		if _, err := expectToolError(response, outsidePath.what+" ("+outsidePath.path+")"); err != nil {
 			return err
 		}
 
-		if _, err := expectToolError(response, what); err != nil {
-			return err
-		}
-
-		logger.Successf("%s gave a tool error", outside.pathFromFolder)
+		logger.Successf("%s gave a tool error", outsidePath.path)
 	}
 
 	return session.finish(true)
@@ -100,7 +113,7 @@ func expectReadTextFile(session *mcpSession, file textFile) error {
 		return err
 	}
 
-	text, err := expectToolText(response, fmt.Sprintf("read_text_file with path %q", file.Name), folder)
+	text, err := expectToolText(response, "read_text_file", fmt.Sprintf("read_text_file with path %q", file.Name), folder)
 	if err != nil {
 		return err
 	}

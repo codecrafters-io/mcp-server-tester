@@ -27,7 +27,7 @@ func testRejectMalformedMessages(harness *test_case_harness.TestCaseHarness) err
 	}
 
 	if err := expectUnidentifiedError(session, -32700, "a line that isn't valid JSON", nil); err != nil {
-		return err
+		return withNoResponseHint(err, "even a line that isn't valid JSON gets a response: an error with code -32700 (Parse error) and \"id\": null")
 	}
 
 	logger.Successf("Invalid JSON got error -32700")
@@ -39,19 +39,20 @@ func testRejectMalformedMessages(harness *test_case_harness.TestCaseHarness) err
 		}
 
 		if err := expectUnidentifiedError(session, -32600, "a request "+invalidRequest.description, invalidRequest.id); err != nil {
-			return err
+			return withNoResponseHint(err, "JSON that isn't a valid request still gets a response: an error with code -32600 (Invalid Request)")
 		}
 
 		logger.Successf("A request %s got error -32600", invalidRequest.description)
 	}
 
 	// Case: a server that answers a notification.
-	if err := session.sendNotification("notifications/"+random.RandomElementFromArray(contentWords), nil); err != nil {
+	notification := "notifications/" + random.RandomElementFromArray(contentWords)
+	if err := session.sendNotification(notification, nil); err != nil {
 		return err
 	}
 
 	if err := session.expectPing(); err != nil {
-		return fmt.Errorf("%v\nHint: a message without an \"id\" is a notification, and a server never answers one, not even with an error", err)
+		return withHintAfterNotification(err, notification)
 	}
 
 	logger.Successf("The notification got no response")

@@ -1,6 +1,7 @@
 package internal
 
 import (
+	"errors"
 	"fmt"
 	"path/filepath"
 	"time"
@@ -117,12 +118,44 @@ func (s *mcpSession) readLine(waitingFor string) (string, error) {
 			return "", fmt.Errorf("Expected %s, but after %d seconds your program had only written %q with no newline after it\nHint: each message must end with \"\\n\"", waitingFor, int(responseTimeout.Seconds()), truncate(pending, 200))
 		}
 
+		message := fmt.Sprintf("Expected %s, but your program didn't write anything to stdout within %d seconds", waitingFor, int(responseTimeout.Seconds()))
 		if s.linesRead > 0 {
-			return "", fmt.Errorf("Expected %s, but your program didn't write anything to stdout within %d seconds\nHint: your program answered earlier requests but not this one. Every request gets a response, even one for an unknown method or a malformed message (an error response); only notifications go unanswered", waitingFor, int(responseTimeout.Seconds()))
+			return "", &noResponseError{message, "your program answered earlier requests but not this one. Every request gets a response, even one for an unknown method or a malformed message (an error response); only notifications go unanswered"}
 		}
 
-		return "", fmt.Errorf("Expected %s, but your program didn't write anything to stdout within %d seconds\nHint: write each message on one line ending in \"\\n\", and flush stdout after writing it", waitingFor, int(responseTimeout.Seconds()))
+		return "", &noResponseError{message, "write each message on one line ending in \"\\n\", and flush stdout after writing it. If your program does answer ping, check that it answers this request too: every request gets a response, even one it rejects (an error response)"}
 	}
+}
+
+// noResponseError is a failure because the program wrote nothing while the tester waited for a response. Its
+// hint is a general one; a stage that knows why a server might stay silent replaces it with withNoResponseHint.
+type noResponseError struct {
+	message string
+	hint    string
+}
+
+func (e *noResponseError) Error() string {
+	return e.message + "\nHint: " + e.hint
+}
+
+// withNoResponseHint replaces the hint of a noResponseError, and returns any other error as it is.
+func withNoResponseHint(err error, hint string) error {
+	var noResponse *noResponseError
+	if errors.As(err, &noResponse) {
+		return &noResponseError{noResponse.message, hint}
+	}
+
+	return err
+}
+
+// idMismatchError is a failure because a response doesn't carry the id of the request the tester expected it to
+// answer. Most often it answers an earlier message that shouldn't have had one, such as a notification.
+type idMismatchError struct {
+	message string
+}
+
+func (e *idMismatchError) Error() string {
+	return e.message
 }
 
 // programExitedError is a failure because the program exited (most often, it crashed) while the tester waited
@@ -221,11 +254,11 @@ func (r *rpcResponse) expectID(id any, method string) error {
 	expected := mustDecodeJSON(compactJSON(id))
 
 	if !r.id.present {
-		return fmt.Errorf("Expected the response to %s to have \"id\": %s, but it has no \"id\"", method, compactJSON(id))
+		return &idMismatchError{fmt.Sprintf("Expected the response to %s to have \"id\": %s, but it has no \"id\"", method, compactJSON(id))}
 	}
 
 	if firstJSONDifference("id", expected, r.id.value) != "" {
-		return fmt.Errorf("Expected the response to %s to have \"id\": %s, the id of the request, got \"id\": %s", method, compactJSON(id), compactJSON(r.id.value))
+		return &idMismatchError{fmt.Sprintf("Expected the response to %s to have \"id\": %s, the id of the request, got \"id\": %s", method, compactJSON(id), compactJSON(r.id.value))}
 	}
 
 	return nil
