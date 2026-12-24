@@ -2,6 +2,7 @@ package internal
 
 import (
 	"fmt"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -200,5 +201,34 @@ func TestNoResponseHintReplacesOnlyTheHint(t *testing.T) {
 	other := fmt.Errorf("stdout closed")
 	if withNoResponseHint(other, "specific hint") != other {
 		t.Errorf("Expected a failure that isn't a missing response to stay as it is")
+	}
+}
+
+func TestRandomFilesForSearch(t *testing.T) {
+	random.Init()
+
+	for range 200 {
+		files, queries := randomFilesForSearch()
+
+		if matches := splitFileLines(expectedFindInFilesOutput(files, queries[0])); len(matches) < 4 {
+			t.Fatalf("Expected at least 4 lines with %q, got %q", queries[0], matches)
+		}
+
+		if matches := splitFileLines(expectedFindInFilesOutput(files, queries[1])); len(matches) != 1 {
+			t.Fatalf("Expected 1 line with %q, got %q", queries[1], matches)
+		}
+
+		asPattern, withEmptyLine, withoutNewline := 0, 0, 0
+		for _, file := range files {
+			asPattern += len(regexp.MustCompile(queries[1]).FindAllString(file.Contents, -1))
+			withEmptyLine += strings.Count(file.Contents, "\n\n")
+			if !strings.HasSuffix(file.Contents, "\n") {
+				withoutNewline++
+			}
+		}
+
+		if asPattern != 2 || withEmptyLine != 1 || withoutNewline != 1 {
+			t.Fatalf("Expected 2 matches for the pattern %q, 1 empty line and 1 file with no final newline, got %d, %d and %d", queries[1], asPattern, withEmptyLine, withoutNewline)
+		}
 	}
 }

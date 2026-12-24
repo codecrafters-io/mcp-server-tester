@@ -79,6 +79,10 @@ func testRejectRequestsBeforeInitialization(harness *test_case_harness.TestCaseH
 		return err
 	}
 
+	if err := expectReadTextFile(session, file); err != nil {
+		return err
+	}
+
 	return session.finish(true)
 }
 

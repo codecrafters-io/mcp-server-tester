@@ -73,6 +73,7 @@ func testServeAPromptTemplate(harness *test_case_harness.TestCaseHarness) error 
 	}
 	invalidGets := []invalidGet{
 		{"summarize_file with no \"path\"", object("name", "summarize_file", "arguments", object()), "", false},
+		{"summarize_file with no \"arguments\"", object("name", "summarize_file"), "", false},
 		{"a prompt that doesn't exist", object("name", fmt.Sprintf("%s_%s", random.RandomElementFromArray([]string{"translate", "explain", "review"}), random.RandomElementFromArray(contentWords)), "arguments", object("path", files[0].Name)), "", false},
 	}
 
@@ -154,6 +155,10 @@ func expectPromptWithFile(session *mcpSession, file textFile) error {
 	// The prompt's wording is the learner's, so it may drop the file's final newline.
 	if !strings.Contains(text, strings.TrimSuffix(file.Contents, "\n")) {
 		return fmt.Errorf("Expected %s.content.text to contain the text of %s, %q, got %q", message.path, file.Name, file.Contents, text)
+	}
+
+	if strings.TrimSpace(text) == strings.TrimSpace(file.Contents) {
+		return fmt.Errorf("Expected %s.content.text to ask the model to summarize the file, but it holds only the text of %s", message.path, file.Name)
 	}
 
 	session.logger.Successf("prompts/get returned a user message with the text of %s", file.Name)

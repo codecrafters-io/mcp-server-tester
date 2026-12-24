@@ -13,7 +13,7 @@ import (
 func testCallATool(harness *test_case_harness.TestCaseHarness) error {
 	logger := harness.Logger
 
-	files, query := randomFilesForSearch()
+	files, queries := randomFilesForSearch()
 	folder, err := newSharedFolder(harness, files)
 	if err != nil {
 		return err
@@ -33,36 +33,26 @@ func testCallATool(harness *test_case_harness.TestCaseHarness) error {
 		return err
 	}
 
-	// Cases: a server that changes the file's text, such as trimming its final newline, or that reads the same
-	// file whatever the path is.
-	for _, file := range folder.twoRandomFiles() {
+	// Cases: a server that changes the file's text, such as trimming or adding a final newline, or that reads the
+	// same file whatever the path is.
+	for _, file := range folder.oneOfEachEnding() {
 		if err := expectReadTextFile(session, file); err != nil {
 			return err
 		}
 	}
 
-	// Cases: a search that's case-insensitive, numbers lines from 0, matches whole words only, stops at a file's
-	// first match or lists files in the wrong order.
-	response, err := session.callTool("find_in_files", object("query", query))
-	if err != nil {
-		return err
+	// Cases: a search that's case-insensitive, numbers lines from 0, skips empty lines when it counts, matches whole
+	// words only, stops at a file's first match, lists files in the wrong order or reads the query as a regular
+	// expression.
+	for _, query := range queries {
+		if err := expectFindInFiles(session, query); err != nil {
+			return err
+		}
 	}
-
-	text, err := expectToolText(response, "find_in_files", fmt.Sprintf("find_in_files with query %q", query), folder)
-	if err != nil {
-		return err
-	}
-
-	expected := expectedFindInFilesOutput(folder.Files, query)
-	if difference := describeTextDifference(expected, strings.TrimSuffix(text, "\n")); difference != "" {
-		return fmt.Errorf("Expected find_in_files to return every line that contains %q (case-sensitive), as <file name>:<line number>:<line>, with files in name order and line numbers from 1:\n%s\nGot:\n%s\nFirst difference: %s", query, expected, text, difference)
-	}
-
-	logger.Successf("find_in_files returned every matching line")
 
 	// Case: a server that reports a missing file as a protocol error, or crashes.
 	missingName := randomMissingFileName(folder)
-	response, err = session.callTool("read_text_file", object("path", missingName))
+	response, err := session.callTool("read_text_file", object("path", missingName))
 	if err != nil {
 		return err
 	}
@@ -109,6 +99,27 @@ func testCallATool(harness *test_case_harness.TestCaseHarness) error {
 	return session.finish(true)
 }
 
+func expectFindInFiles(session *mcpSession, query string) error {
+	folder := session.folder
+	response, err := session.callTool("find_in_files", object("query", query))
+	if err != nil {
+		return err
+	}
+
+	text, err := expectToolText(response, "find_in_files", fmt.Sprintf("find_in_files with query %q", query), folder)
+	if err != nil {
+		return err
+	}
+
+	expected := expectedFindInFilesOutput(folder.Files, query)
+	if difference := describeTextDifference(expected, strings.TrimSuffix(text, "\n")); difference != "" {
+		return fmt.Errorf("Expected find_in_files to return every line that contains %q (case-sensitive), as <file name>:<line number>:<line>, with files in name order and line numbers from 1:\n%s\nGot:\n%s\nFirst difference: %s", query, expected, text, difference)
+	}
+
+	session.logger.Successf("find_in_files returned every line that contains %q", query)
+	return nil
+}
+
 func expectReadTextFile(session *mcpSession, file textFile) error {
 	folder := session.folder
 	response, err := session.callTool("read_text_file", object("path", file.Name))
@@ -129,9 +140,11 @@ func expectReadTextFile(session *mcpSession, file textFile) error {
 	return nil
 }
 
-// randomFilesForSearch makes files and a query that matches lines in at least three of them, twice in one of them
-// and once inside a longer word. Another file has the query capitalized, which a case-sensitive search doesn't match.
-func randomFilesForSearch() ([]textFile, string) {
+// randomFilesForSearch makes files and two queries. The first matches lines in at least three files, twice in one of them
+// and once inside a longer word, and another file has it capitalized, which a case-sensitive search doesn't match. The
+// second is a number such as "3.5", and one file has "345", which matches it only as a regular expression. One file has
+// an empty line and one has no newline at its end.
+func randomFilesForSearch() ([]textFile, []string) {
 	files := randomFiles(4)
 	query := random.RandomElementFromArray(contentWords)
 	otherWords := []string{}
@@ -149,7 +162,16 @@ func randomFilesForSearch() ([]textFile, string) {
 	capitalized := strings.ToUpper(query[:1]) + query[1:]
 	files[indexes[2]] = withLineInserted(files[indexes[2]], fmt.Sprintf("%s %s", capitalized, strings.Join(random.RandomElementsFromArray(otherWords, 3), " ")))
 
-	return files, query
+	whole, fraction := random.RandomInt(1, 10), random.RandomInt(1, 10)
+	number := fmt.Sprintf("%d.%d", whole, fraction)
+	files[indexes[1]] = withLineInserted(files[indexes[1]], fmt.Sprintf("%s %s", random.RandomElementFromArray(otherWords), number))
+	files[indexes[3]] = withLineInserted(files[indexes[3]], fmt.Sprintf("%s %d%d%d", random.RandomElementFromArray(otherWords), whole, random.RandomInt(1, 10), fraction))
+
+	// Right after the first line, so it comes before every line added above.
+	lines := splitFileLines(files[indexes[0]].Contents)
+	files[indexes[0]].Contents = strings.Join(append([]string{lines[0], ""}, lines[1:]...), "\n") + "\n"
+
+	return withoutFinalNewline(files), []string{query, number}
 }
 
 // withLineInserted adds a line after the file's first line, so line numbers matter.
