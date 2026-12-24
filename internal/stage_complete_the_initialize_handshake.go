@@ -42,20 +42,27 @@ func testCompleteTheInitializeHandshake(harness *test_case_harness.TestCaseHarne
 		return err
 	}
 
-	// Case: a server that echoes whatever version the client asks for.
-	logger.Infof("Starting a new session, asking for a protocol version the server doesn't support")
-	session, err = startSession(harness, folder)
-	if err != nil {
-		return err
+	// Cases: a server that echoes whatever version the client asks for, or any version that isn't too old. MCP never
+	// had a revision with either date.
+	for _, unsupportedVersion := range []string{"1900-01-01", "2025-12-31"} {
+		logger.Infof("Starting a new session, asking for a protocol version the server doesn't support")
+		session, err = startSession(harness, folder)
+		if err != nil {
+			return err
+		}
+
+		if err := expectInitializeResult(session, unsupportedVersion); err != nil {
+			return err
+		}
+
+		logger.Successf("The server answered with the version it supports, %q", protocolVersion)
+
+		if err := session.finish(true); err != nil {
+			return err
+		}
 	}
 
-	if err := expectInitializeResult(session, "1900-01-01"); err != nil {
-		return err
-	}
-
-	logger.Successf("The server answered with the version it supports, %q", protocolVersion)
-
-	return session.finish(true)
+	return nil
 }
 
 func expectInitializeResult(session *mcpSession, requestedVersion string) error {

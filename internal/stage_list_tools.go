@@ -91,7 +91,7 @@ func expectToolList(session *mcpSession) error {
 
 		seen[name] = true
 
-		if _, err := tool.get("description").string(); err != nil {
+		if _, err := tool.get("description").nonBlankString(); err != nil {
 			return err
 		}
 
@@ -127,11 +127,10 @@ func expectRequiredStringProperty(schema jsonField, property string) error {
 		return err
 	}
 
-	for _, item := range items {
-		if item == property {
-			return nil
-		}
+	// A second required argument would mean no call the description allows matches the schema.
+	if len(items) != 1 || items[0] != property {
+		return fmt.Errorf("Expected %s to hold %q and nothing else, got %s", required.path, property, shortJSON(items))
 	}
 
-	return fmt.Errorf("Expected %s to contain %q, got %s", required.path, property, shortJSON(items))
+	return nil
 }

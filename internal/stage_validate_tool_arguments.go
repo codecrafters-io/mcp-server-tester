@@ -3,6 +3,7 @@ package internal
 import (
 	"errors"
 	"fmt"
+	"regexp"
 	"strings"
 
 	"github.com/codecrafters-io/tester-utils/random"
@@ -99,6 +100,25 @@ func testValidateToolArguments(harness *test_case_harness.TestCaseHarness) error
 
 	logger.Successf("A number as \"path\" gave a tool error that names it, without running the tool")
 
+	// Case: a server that only rejects numbers.
+	wrongType := random.RandomElementFromArray([]struct {
+		description string
+		value       any
+	}{
+		{"an array", []any{random.RandomElementFromArray(contentWords)}},
+		{"an object", object("text", random.RandomElementFromArray(contentWords))},
+	})
+	response, err = session.callTool("find_in_files", object("query", wrongType.value))
+	if err != nil {
+		return withCrashHint(err, "check the arguments against the tool's inputSchema (query must be a string) before running the tool")
+	}
+
+	if err := expectArgumentError(response, fmt.Sprintf("find_in_files with %s as \"query\"", wrongType.description), "query"); err != nil {
+		return err
+	}
+
+	logger.Successf("%s as \"query\" gave a tool error that names it", strings.ToUpper(wrongType.description[:1])+wrongType.description[1:])
+
 	// Case: a server that treats the optional "arguments" field as required, and answers with -32602 instead of
 	// treating a call without "arguments" like one with "arguments": {}.
 	response, err = session.request("tools/call", object("name", "read_text_file"))
@@ -150,11 +170,17 @@ func expectArgumentError(response *rpcResponse, what string, field string) error
 		return err
 	}
 
-	if !strings.Contains(strings.ToLower(text), field) {
-		return fmt.Errorf("Expected the tool error for %s to name the field %q, got %q", what, field, text)
+	if !namesField(text, field) {
+		return fmt.Errorf("Expected the tool error for %s to name the field %q, got %q\nHint: check the arguments against the tool's inputSchema before running the tool, and say which one is wrong", what, field, text)
 	}
 
 	return nil
+}
+
+// namesField says whether text has the field's name as a word of its own, in any letter case. An error from the
+// language itself can hold it inside a longer one: Python's open() asks for "os.PathLike".
+func namesField(text string, field string) bool {
+	return regexp.MustCompile(`(?i)(^|[^a-z])` + regexp.QuoteMeta(field) + `([^a-z]|$)`).MatchString(text)
 }
 
 // randomNonObjectArguments is a call whose arguments are JSON but neither an object nor a string, which catches a

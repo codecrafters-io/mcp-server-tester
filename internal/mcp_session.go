@@ -241,7 +241,7 @@ func (s *mcpSession) readResponse(waitingFor string) (*rpcResponse, error) {
 			return nil, err
 		}
 
-		if response.errorMessage, err = errorField.get("message").string(); err != nil {
+		if response.errorMessage, err = errorField.get("message").nonBlankString(); err != nil {
 			return nil, err
 		}
 	}

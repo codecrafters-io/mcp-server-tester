@@ -52,9 +52,9 @@ func testCorrelateRequestsAndRejectUnknownMethods(harness *test_case_harness.Tes
 
 	logger.Successf("Each ping got a response with its own id")
 
-	// Case: a server that answers every request with a result.
+	// Cases: a server that answers every request with a result, or turns a string id into a number in its errors.
 	method := randomUnknownMethod()
-	response, err := session.request(method, nil)
+	response, err := session.requestWithID(randomNumericStringID(), method, nil)
 	if err != nil {
 		return err
 	}
@@ -69,8 +69,13 @@ func testCorrelateRequestsAndRejectUnknownMethods(harness *test_case_harness.Tes
 
 	logger.Successf("The unknown method got error -32601")
 
-	// Case: a server that stops after an error.
-	if err := session.expectPing(); err != nil {
+	// Cases: a server that stops after an error, or handles ids differently after one.
+	response, err = session.requestWithID(randomWordID(), "ping", nil)
+	if err != nil {
+		return err
+	}
+
+	if err := expectPingResult(response); err != nil {
 		return err
 	}
 
@@ -83,15 +88,24 @@ func testCorrelateRequestsAndRejectUnknownMethods(harness *test_case_harness.Tes
 // randomPingIDs mixes integer and string ids. Strings look like numbers sometimes, so a server that parses them
 // gets caught.
 func randomPingIDs() []any {
-	number := random.RandomInt(100, 1000)
 	ids := []any{
-		random.RandomInt(1000, 10000),
-		fmt.Sprintf("%s-%d", random.RandomElementFromArray(contentWords), random.RandomInt(1, 100)),
-		fmt.Sprintf("%d", number),
-		number + random.RandomInt(1, 50),
+		random.RandomInt(1000, 5000),
+		randomWordID(),
+		randomNumericStringID(),
+		random.RandomInt(5000, 10000),
 	}
 
 	return random.ShuffleArray(ids)
+}
+
+// randomWordID is a string id that can't be read as a number, such as "cloud-20".
+func randomWordID() string {
+	return fmt.Sprintf("%s-%d", random.RandomElementFromArray(contentWords), random.RandomInt(1, 100))
+}
+
+// randomNumericStringID is a string id that looks like a number, such as "512".
+func randomNumericStringID() string {
+	return fmt.Sprintf("%d", random.RandomInt(100, 1000))
 }
 
 func batchedPingsHint(count int) string {

@@ -79,6 +79,9 @@ func testServeAPromptTemplate(harness *test_case_harness.TestCaseHarness) error 
 	missingName := randomMissingFileName(folder)
 	invalidGets = append(invalidGets, invalidGet{fmt.Sprintf("summarize_file with a file that doesn't exist (%s)", missingName), object("name", "summarize_file", "arguments", object("path", missingName)), "", true})
 
+	// The folder itself exists but isn't a file, so a server that only checks that the path exists crashes on it.
+	invalidGets = append(invalidGets, invalidGet{"summarize_file with the folder itself (.)", object("name", "summarize_file", "arguments", object("path", ".")), "", true})
+
 	for _, outside := range outsideFiles {
 		invalidGets = append(invalidGets, invalidGet{fmt.Sprintf("summarize_file with a path that leads outside the shared folder (%s)", outside.pathFromFolder), object("name", "summarize_file", "arguments", object("path", outside.pathFromFolder)), outside.secret, true})
 	}
@@ -189,19 +192,19 @@ func expectPromptList(session *mcpSession) error {
 		return err
 	}
 
-	for index := range argumentItems {
-		argument := arguments.at(index)
-		if argument.get("name").value != "path" {
-			continue
-		}
-
-		if err := argument.get("required").equals(true); err != nil {
-			return err
-		}
-
-		session.logger.Successf("prompts/list returned summarize_file with a required \"path\" argument")
-		return nil
+	if len(argumentItems) != 1 {
+		return fmt.Errorf("Expected %s to hold exactly 1 argument, path, got %d: %s", arguments.path, len(argumentItems), shortJSON(argumentItems))
 	}
 
-	return fmt.Errorf("Expected %s to hold an argument named \"path\", got %s", arguments.path, shortJSON(argumentItems))
+	argument := arguments.at(0)
+	if err := argument.get("name").equals("path"); err != nil {
+		return err
+	}
+
+	if err := argument.get("required").equals(true); err != nil {
+		return err
+	}
+
+	session.logger.Successf("prompts/list returned summarize_file with a required \"path\" argument")
+	return nil
 }
