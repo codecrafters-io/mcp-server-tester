@@ -65,7 +65,12 @@ def send(message):
 
 
 def send_error(request_id, code, message):
-    send({"jsonrpc": "2.0", "id": request_id, "error": {"code": code, "message": message}})
+    response = {"jsonrpc": "2.0"}
+    # MCP doesn't allow a null id, so an error without one leaves it out.
+    if request_id is not None:
+        response["id"] = request_id
+    response["error"] = {"code": code, "message": message}
+    send(response)
 
 
 def validate_arguments(schema, arguments):
