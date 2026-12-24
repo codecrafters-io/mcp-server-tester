@@ -34,19 +34,18 @@ func testCorrelateRequestsAndRejectUnknownMethods(harness *test_case_harness.Tes
 	for _, id := range ids {
 		response, err := session.readResponse(fmt.Sprintf("a response to ping (id %s)", compactJSON(id)))
 		if err != nil {
-			return err
+			return withNoResponseHint(err, batchedPingsHint(len(ids)))
 		}
 
 		if err := response.expectID(id, "ping"); err != nil {
+			if response.isError && (!response.id.present || response.id.value == nil) {
+				return fmt.Errorf("%v, and an error with code %s\nHint: %s", err, describeErrorCode(response.errorCode), batchedPingsHint(len(ids)))
+			}
+
 			return fmt.Errorf("%v\nHint: answer each request with the id it carried, in the order the requests came", err)
 		}
 
-		result, err := response.expectResult("ping")
-		if err != nil {
-			return err
-		}
-
-		if err := result.equals(map[string]any{}); err != nil {
+		if err := expectPingResult(response); err != nil {
 			return err
 		}
 	}
@@ -62,7 +61,7 @@ func testCorrelateRequestsAndRejectUnknownMethods(harness *test_case_harness.Tes
 
 	if err := response.expectError(-32601, "the unknown method "+method); err != nil {
 		if response.isError {
-			return fmt.Errorf("%v\nHint: this request is sent before initialize. An unknown method still gets -32601 (Method not found), so check that the method exists before checking whether the session is initialized", err)
+			return fmt.Errorf("%v\nHint: an unknown method gets -32601 (Method not found). If your server rejects requests before initialize, check that the method exists before checking whether the session is initialized", err)
 		}
 
 		return err
@@ -93,6 +92,10 @@ func randomPingIDs() []any {
 	}
 
 	return random.ShuffleArray(ids)
+}
+
+func batchedPingsHint(count int) string {
+	return fmt.Sprintf("the %d pings were sent together, so they can arrive in a single read. Split what you read on \"\\n\" and handle each line as its own message", count)
 }
 
 func randomUnknownMethod() string {

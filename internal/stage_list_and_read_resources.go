@@ -27,6 +27,17 @@ func testListAndReadResources(harness *test_case_harness.TestCaseHarness) error 
 		return err
 	}
 
+	// Cases: a server that serves resources before the handshake, or guards resources/list but not
+	// resources/read.
+	earlyFile := folder.randomFile()
+	if err := session.expectRejectedBeforeHandshake("resources/list", nil, earlyFile); err != nil {
+		return err
+	}
+
+	if err := session.expectRejectedBeforeHandshake("resources/read", object("uri", fileURI(folder.filePath(earlyFile.Name))), earlyFile); err != nil {
+		return err
+	}
+
 	// Case: a server that forgets to advertise resources.
 	capabilities, err := session.handshake()
 	if err != nil {

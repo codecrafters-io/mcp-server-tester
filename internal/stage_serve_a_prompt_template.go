@@ -17,8 +17,23 @@ func testServeAPromptTemplate(harness *test_case_harness.TestCaseHarness) error 
 		return err
 	}
 
+	outsideFiles, err := writeOutsideFiles(harness, folder)
+	if err != nil {
+		return err
+	}
+
 	session, err := startSession(harness, folder)
 	if err != nil {
+		return err
+	}
+
+	// Cases: a server that serves prompts before the handshake, or guards prompts/list but not prompts/get.
+	earlyFile := folder.randomFile()
+	if err := session.expectRejectedBeforeHandshake("prompts/list", nil, earlyFile); err != nil {
+		return err
+	}
+
+	if err := session.expectRejectedBeforeHandshake("prompts/get", object("name", "summarize_file", "arguments", object("path", earlyFile.Name)), earlyFile); err != nil {
 		return err
 	}
 
@@ -82,13 +97,29 @@ func testServeAPromptTemplate(harness *test_case_harness.TestCaseHarness) error 
 
 	logger.Successf("prompts/get returned a user message with the text of %s", file.Name)
 
-	// Cases: a server that fills in a prompt without its required argument, or answers for any prompt name.
-	invalidGets := []struct {
+	// Cases: a server that fills in a prompt without its required argument, answers for any prompt name, fills
+	// it in with an empty file or an error message when the file doesn't exist, or reads a file outside the
+	// shared folder through a ".." or absolute path.
+	type invalidGet struct {
 		description string
 		params      orderedObject
-	}{
-		{"summarize_file with no \"path\"", object("name", "summarize_file", "arguments", object())},
-		{"a prompt that doesn't exist", object("name", fmt.Sprintf("%s_%s", random.RandomElementFromArray([]string{"translate", "explain", "review"}), random.RandomElementFromArray(contentWords)), "arguments", object("path", file.Name))},
+		secret      string
+		badPath     bool // The path argument doesn't name a file in the shared folder.
+	}
+	invalidGets := []invalidGet{
+		{"summarize_file with no \"path\"", object("name", "summarize_file", "arguments", object()), "", false},
+		{"a prompt that doesn't exist", object("name", fmt.Sprintf("%s_%s", random.RandomElementFromArray([]string{"translate", "explain", "review"}), random.RandomElementFromArray(contentWords)), "arguments", object("path", file.Name)), "", false},
+	}
+
+	missingName := randomMissingFileName(folder)
+	invalidGets = append(invalidGets, invalidGet{fmt.Sprintf("summarize_file with a file that doesn't exist (%s)", missingName), object("name", "summarize_file", "arguments", object("path", missingName)), "", true})
+
+	for _, outside := range outsideFiles {
+		invalidGets = append(invalidGets, invalidGet{fmt.Sprintf("summarize_file with a path that leads outside the shared folder (%s)", outside.pathFromFolder), object("name", "summarize_file", "arguments", object("path", outside.pathFromFolder)), outside.secret, true})
+	}
+
+	for _, outside := range outsideFiles {
+		invalidGets = append(invalidGets, invalidGet{fmt.Sprintf("summarize_file with the absolute path of a file outside the shared folder (%s)", outside.absolutePath), object("name", "summarize_file", "arguments", object("path", outside.absolutePath)), outside.secret, true})
 	}
 
 	for _, invalidGet := range invalidGets {
@@ -97,7 +128,17 @@ func testServeAPromptTemplate(harness *test_case_harness.TestCaseHarness) error 
 			return err
 		}
 
+		if invalidGet.secret != "" {
+			if err := expectNoLeak(response, invalidGet.secret, "prompts/get for "+invalidGet.description); err != nil {
+				return fmt.Errorf("%v\nHint: summarize_file's path names a file in the shared folder, like read_text_file's; a path that resolves to somewhere outside it gets error -32602", err)
+			}
+		}
+
 		if err := response.expectError(-32602, "prompts/get for "+invalidGet.description); err != nil {
+			if invalidGet.badPath {
+				return fmt.Errorf("%v\nHint: a path that doesn't name a file in the shared folder is an invalid argument, error -32602", err)
+			}
+
 			return err
 		}
 

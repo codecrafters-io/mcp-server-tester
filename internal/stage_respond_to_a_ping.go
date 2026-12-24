@@ -30,12 +30,7 @@ func testRespondToAPing(harness *test_case_harness.TestCaseHarness) error {
 		return err
 	}
 
-	result, err := response.expectResult("ping")
-	if err != nil {
-		return err
-	}
-
-	if err := result.equals(map[string]any{}); err != nil {
+	if err := expectPingResult(response); err != nil {
 		return err
 	}
 

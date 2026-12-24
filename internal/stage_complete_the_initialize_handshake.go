@@ -33,7 +33,7 @@ func testCompleteTheInitializeHandshake(harness *test_case_harness.TestCaseHarne
 	}
 
 	if err := session.expectPing(); err != nil {
-		return fmt.Errorf("%v\nHint: notifications/initialized is a notification, so a server doesn't answer it", err)
+		return withHintAfterNotification(err, "notifications/initialized")
 	}
 
 	logger.Successf("notifications/initialized got no response")
