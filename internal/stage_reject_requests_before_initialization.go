@@ -53,6 +53,11 @@ func testRejectRequestsBeforeInitialization(harness *test_case_harness.TestCaseH
 
 	logger.Successf("The unknown method got error -32601 before initialize")
 
+	// Case: a server that any notification initializes.
+	if err := session.sendNotification("notifications/"+random.RandomElementFromArray(contentWords), nil); err != nil {
+		return err
+	}
+
 	// Cases: a server that guards tools/list but not tools/call, or that a ping initializes.
 	file := folder.randomFile()
 	response, err = session.callTool("read_text_file", object("path", file.Name))

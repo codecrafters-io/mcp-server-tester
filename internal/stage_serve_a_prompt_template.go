@@ -157,8 +157,9 @@ func expectPromptWithFile(session *mcpSession, file textFile) error {
 		return fmt.Errorf("Expected %s.content.text to contain the text of %s, %q, got %q", message.path, file.Name, file.Contents, text)
 	}
 
-	if strings.TrimSpace(text) == strings.TrimSpace(file.Contents) {
-		return fmt.Errorf("Expected %s.content.text to ask the model to summarize the file, but it holds only the text of %s", message.path, file.Name)
+	// "summar" is in summarize, summarise and summary, and in none of the words the files are made of.
+	if !strings.Contains(strings.ToLower(text), "summar") {
+		return fmt.Errorf("Expected %s.content.text to ask the model for a summary, with the word \"summarize\" or \"summary\" in it, got %q", message.path, text)
 	}
 
 	session.logger.Successf("prompts/get returned a user message with the text of %s", file.Name)
