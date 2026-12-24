@@ -33,7 +33,27 @@ func testRejectRequestsBeforeInitialization(harness *test_case_harness.TestCaseH
 
 	logger.Successf("tools/list before initialize got an error")
 
-	// Case: a server that guards tools/list but not tools/call.
+	// Case: a server that rejects ping too.
+	if err := session.expectPing(); err != nil {
+		return err
+	}
+
+	logger.Successf("ping still works before initialization")
+
+	// Case: a server that checks the session before checking that the method exists.
+	method := randomUnknownMethod()
+	response, err = session.request(method, nil)
+	if err != nil {
+		return withNoResponseHint(err, beforeInitializeNoResponseHint)
+	}
+
+	if err := response.expectError(-32601, "the unknown method "+method+" before initialize"); err != nil {
+		return fmt.Errorf("%v\nHint: check that the method exists before checking whether the session is initialized", err)
+	}
+
+	logger.Successf("The unknown method got error -32601 before initialize")
+
+	// Cases: a server that guards tools/list but not tools/call, or that a ping initializes.
 	file := folder.randomFile()
 	response, err = session.callTool("read_text_file", object("path", file.Name))
 	if err != nil {
@@ -44,18 +64,11 @@ func testRejectRequestsBeforeInitialization(harness *test_case_harness.TestCaseH
 		return err
 	}
 
-	if err := expectNoLeak(response, splitFileLines(file.Contents)[0], "tools/call before initialize"); err != nil {
+	if err := expectNoFileText(response, file, "tools/call before initialize"); err != nil {
 		return err
 	}
 
 	logger.Successf("tools/call before initialize got an error")
-
-	// Case: a server that rejects ping too.
-	if err := session.expectPing(); err != nil {
-		return err
-	}
-
-	logger.Successf("ping still works before initialization")
 
 	// Case: a server that never lets the session start.
 	if _, err := session.handshake(); err != nil {

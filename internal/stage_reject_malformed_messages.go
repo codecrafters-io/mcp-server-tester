@@ -45,17 +45,18 @@ func testRejectMalformedMessages(harness *test_case_harness.TestCaseHarness) err
 		logger.Successf("A request %s got error -32600", invalidRequest.description)
 	}
 
-	// Case: a server that answers a notification.
-	notification := "notifications/" + random.RandomElementFromArray(contentWords)
-	if err := session.sendNotification(notification, nil); err != nil {
-		return err
-	}
+	// Cases: a server that answers a notification, or knows one by its name instead of by its missing id.
+	for _, notification := range []string{"notifications/" + random.RandomElementFromArray(contentWords), randomUnknownMethod()} {
+		if err := session.sendNotification(notification, nil); err != nil {
+			return err
+		}
 
-	if err := session.expectPing(); err != nil {
-		return withHintAfterNotification(err, notification)
-	}
+		if err := session.expectPing(); err != nil {
+			return withHintAfterNotification(err, notification)
+		}
 
-	logger.Successf("The notification got no response")
+		logger.Successf("The notification %s got no response", notification)
+	}
 
 	return session.finish(true)
 }
@@ -124,6 +125,13 @@ func randomInvalidRequests() []invalidRequest {
 
 	id = random.RandomInt(1, 1000)
 	requests = append(requests, invalidRequest{
+		description: "with the number 2.0 as \"jsonrpc\"",
+		line:        fmt.Sprintf(`{"jsonrpc": 2.0, "id": %d, "method": "ping"}`, id),
+		id:          id,
+	})
+
+	id = random.RandomInt(1, 1000)
+	requests = append(requests, invalidRequest{
 		description: "with no \"jsonrpc\"",
 		line:        fmt.Sprintf(`{"id": %d, "method": "ping"}`, id),
 		id:          id,
@@ -135,6 +143,12 @@ func randomInvalidRequests() []invalidRequest {
 		line:        fmt.Sprintf(`{"jsonrpc": "2.0", "id": %d, "method": %d}`, id, random.RandomInt(1, 100)),
 		id:          id,
 	})
+
+	id = random.RandomInt(1, 1000)
+	requests = append(requests, random.RandomElementFromArray([]invalidRequest{
+		{"with an array as \"method\"", fmt.Sprintf(`{"jsonrpc": "2.0", "id": %d, "method": ["ping"]}`, id), id},
+		{"with an object as \"method\"", fmt.Sprintf(`{"jsonrpc": "2.0", "id": %d, "method": {"name": "ping"}}`, id), id},
+	}))
 
 	requests = random.ShuffleArray(requests)
 

@@ -239,6 +239,16 @@ func (f jsonField) string() (string, error) {
 	return "", fmt.Errorf("Expected %s to be a string, got %s", f.path, f.describe())
 }
 
+// nonBlankString is for text that has to tell someone something.
+func (f jsonField) nonBlankString() (string, error) {
+	text, err := f.string()
+	if err == nil && strings.TrimSpace(text) == "" {
+		return "", fmt.Errorf("Expected %s to say something, got %q", f.path, text)
+	}
+
+	return text, err
+}
+
 func (f jsonField) integer() (int64, error) {
 	if number, ok := f.value.(json.Number); ok && f.present {
 		if integer, err := number.Int64(); err == nil {

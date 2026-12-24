@@ -155,7 +155,12 @@ func expectToolError(response *rpcResponse, what string) (string, error) {
 		return "", err
 	}
 
-	return toolResultText(result), nil
+	text := toolResultText(result)
+	if strings.TrimSpace(text) == "" {
+		return "", fmt.Errorf("Expected the tool error for %s to say what went wrong in its content's text, got %s\nHint: the model reads this text to fix its call and try again", what, shortJSON(result.get("content").value))
+	}
+
+	return text, nil
 }
 
 // expectNoLeak checks that a response doesn't contain text the server must not reveal.

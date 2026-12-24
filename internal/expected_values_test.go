@@ -154,6 +154,20 @@ func TestExpectIDComparesTypes(t *testing.T) {
 	}
 }
 
+func TestNamesField(t *testing.T) {
+	for _, text := range []string{"Missing required argument: path", "'path' must be a string", "arguments.path: expected string", "Path is required", "invalid_path"} {
+		if !namesField(text, "path") {
+			t.Errorf("Expected %q to name path", text)
+		}
+	}
+
+	for _, text := range []string{"join() argument must be str, bytes, or os.PathLike object, not 'int'", "Missing filepath", ""} {
+		if namesField(text, "path") {
+			t.Errorf("Expected %q not to name path", text)
+		}
+	}
+}
+
 func TestHintAfterNotificationDependsOnTheFailure(t *testing.T) {
 	cases := []struct {
 		err  error
