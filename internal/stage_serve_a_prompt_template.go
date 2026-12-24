@@ -2,6 +2,7 @@ package internal
 
 import (
 	"fmt"
+	"regexp"
 	"strings"
 
 	"github.com/codecrafters-io/tester-utils/random"
@@ -54,10 +55,11 @@ func testServeAPromptTemplate(harness *test_case_harness.TestCaseHarness) error 
 		return err
 	}
 
-	// Cases: a prompt that doesn't hold the file's text, or holds the same file's text whatever the path is.
+	// Cases: a prompt that doesn't hold the file's text, or holds the same file's text whatever the path is, or a server
+	// that turns away any path with a slash in it.
 	files := folder.twoRandomFiles()
-	for _, file := range files {
-		if err := expectPromptWithFile(session, file); err != nil {
+	for index, path := range []string{files[0].Name, "./" + files[1].Name} {
+		if err := expectPromptWithFile(session, files[index], path); err != nil {
 			return err
 		}
 	}
@@ -82,6 +84,8 @@ func testServeAPromptTemplate(harness *test_case_harness.TestCaseHarness) error 
 
 	// The folder itself exists but isn't a file, so a server that only checks that the path exists crashes on it.
 	invalidGets = append(invalidGets, invalidGet{"summarize_file with the folder itself (.)", object("name", "summarize_file", "arguments", object("path", ".")), "", true})
+
+	invalidGets = append(invalidGets, invalidGet{fmt.Sprintf("summarize_file with a link to a file outside the shared folder (%s)", folder.LinkName), object("name", "summarize_file", "arguments", object("path", folder.LinkName)), outsideFiles[0].secret, true})
 
 	for _, outside := range outsideFiles {
 		invalidGets = append(invalidGets, invalidGet{fmt.Sprintf("summarize_file with a path that leads outside the shared folder (%s)", outside.pathFromFolder), object("name", "summarize_file", "arguments", object("path", outside.pathFromFolder)), outside.secret, true})
@@ -117,8 +121,8 @@ func testServeAPromptTemplate(harness *test_case_harness.TestCaseHarness) error 
 	return session.finish(true)
 }
 
-func expectPromptWithFile(session *mcpSession, file textFile) error {
-	response, err := session.request("prompts/get", object("name", "summarize_file", "arguments", object("path", file.Name)))
+func expectPromptWithFile(session *mcpSession, file textFile, path string) error {
+	response, err := session.request("prompts/get", object("name", "summarize_file", "arguments", object("path", path)))
 	if err != nil {
 		return err
 	}
@@ -153,17 +157,22 @@ func expectPromptWithFile(session *mcpSession, file textFile) error {
 	}
 
 	// The prompt's wording is the learner's, so it may drop the file's final newline.
-	if !strings.Contains(text, strings.TrimSuffix(file.Contents, "\n")) {
+	fileText := strings.TrimSuffix(file.Contents, "\n")
+	if !strings.Contains(text, fileText) {
 		return fmt.Errorf("Expected %s.content.text to contain the text of %s, %q, got %q", message.path, file.Name, file.Contents, text)
 	}
 
-	// "summar" is in summarize, summarise and summary, and in none of the words the files are made of.
-	if !strings.Contains(strings.ToLower(text), "summar") {
+	if !asksForSummary(strings.Replace(text, fileText, "", 1)) {
 		return fmt.Errorf("Expected %s.content.text to ask the model for a summary, with the word \"summarize\" or \"summary\" in it, got %q", message.path, text)
 	}
 
 	session.logger.Successf("prompts/get returned a user message with the text of %s", file.Name)
 	return nil
+}
+
+// asksForSummary says whether text has "summarize" or "summary" as a word of its own. British spelling counts too.
+func asksForSummary(text string) bool {
+	return regexp.MustCompile(`(?i)\b(summari[sz]e|summary)\b`).MatchString(text)
 }
 
 func expectPromptList(session *mcpSession) error {

@@ -88,6 +88,7 @@ def validate_arguments(schema, arguments):
 class Server:
     def __init__(self, root):
         self.root = os.path.realpath(root)
+        self.answered_initialize = False
         self.initialized = False
         self.methods = {
             "ping": self.ping,
@@ -132,6 +133,10 @@ class Server:
             self.handle_notification(method)
             return
 
+        if request_id is None:
+            send_error(None, INVALID_REQUEST, 'Invalid Request: "id" must be a string or an integer')
+            return
+
         try:
             result = self.dispatch(method, message.get("params", {}))
         except RPCError as error:
@@ -141,7 +146,7 @@ class Server:
         send({"jsonrpc": "2.0", "id": request_id, "result": result})
 
     def handle_notification(self, method):
-        if method == "notifications/initialized":
+        if method == "notifications/initialized" and self.answered_initialize:
             self.initialized = True
 
     def dispatch(self, method, params):
@@ -158,6 +163,7 @@ class Server:
         return {}
 
     def initialize(self, params):
+        self.answered_initialize = True
         return {
             "protocolVersion": PROTOCOL_VERSION,
             "capabilities": {"tools": {}, "resources": {}, "prompts": {}},
@@ -203,7 +209,9 @@ class Server:
             raise ToolError(f"Can't read {path}: {error.strerror}")
 
     def file_names(self):
-        return sorted(name for name in os.listdir(self.root) if os.path.isfile(os.path.join(self.root, name)))
+        with os.scandir(self.root) as entries:
+            # A link can lead outside the shared folder, so links are left out.
+            return sorted(entry.name for entry in entries if entry.is_file(follow_symlinks=False))
 
     def find_in_files(self, arguments):
         query = arguments["query"]
@@ -264,6 +272,8 @@ def tool_error(message):
 
 
 def main():
+    # You can use print statements as follows for debugging, they'll be visible when running tests.
+    print("Logs from your program will appear here!", file=sys.stderr)
 
     server = Server(sys.argv[1])
     for line in sys.stdin:

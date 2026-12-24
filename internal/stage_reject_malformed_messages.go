@@ -22,7 +22,7 @@ func testRejectMalformedMessages(harness *test_case_harness.TestCaseHarness) err
 	}
 
 	// Case: a server that crashes on a line it can't parse.
-	if err := session.sendLine(randomInvalidJSON()); err != nil {
+	if err := session.sendLine(randomInvalidJSON(session.newID())); err != nil {
 		return err
 	}
 
@@ -33,7 +33,7 @@ func testRejectMalformedMessages(harness *test_case_harness.TestCaseHarness) err
 	logger.Successf("Invalid JSON got error -32700")
 
 	// Cases: JSON that parses, but isn't a valid request.
-	for _, invalidRequest := range randomInvalidRequests() {
+	for _, invalidRequest := range randomInvalidRequests(session.newID) {
 		if err := session.sendLine(invalidRequest.line); err != nil {
 			return err
 		}
@@ -46,8 +46,18 @@ func testRejectMalformedMessages(harness *test_case_harness.TestCaseHarness) err
 	}
 
 	// Cases: a server that answers a notification, or knows one by its name instead of by its missing id.
-	for _, notification := range []string{"notifications/" + random.RandomElementFromArray(contentWords), randomUnknownMethod(), "ping"} {
-		if err := session.sendNotification(notification, nil); err != nil {
+	notifications := []struct {
+		method string
+		params any
+	}{
+		// With params, it catches a server that takes anything with params for a request.
+		{"notifications/" + random.RandomElementFromArray(contentWords), object("text", random.RandomElementFromArray(contentWords))},
+		{randomUnknownMethod(), nil},
+		{"ping", nil},
+	}
+	for _, message := range notifications {
+		notification := message.method
+		if err := session.sendNotification(notification, message.params); err != nil {
 			return err
 		}
 
@@ -89,9 +99,7 @@ func expectUnidentifiedError(session *mcpSession, code int64, what string, reque
 	return fmt.Errorf("Expected the error for %s to have no \"id\", got \"id\": %s", what, compactJSON(response.id.value))
 }
 
-func randomInvalidJSON() string {
-	id := random.RandomInt(1, 1000)
-
+func randomInvalidJSON(id int) string {
 	return random.RandomElementFromArray([]string{
 		fmt.Sprintf(`{"jsonrpc": "2.0", "id": %d, "method": "ping"`, id),
 		fmt.Sprintf(`{"jsonrpc": "2.0", "id": %d, method: "ping"}`, id),
@@ -106,55 +114,35 @@ type invalidRequest struct {
 	id          any // The request's id, when a server can read it.
 }
 
-func randomInvalidRequests() []invalidRequest {
-	requests := []invalidRequest{}
+func randomInvalidRequests(newID func() int) []invalidRequest {
+	withID := func(description string, format string, args ...any) invalidRequest {
+		id := newID()
+		return invalidRequest{description, fmt.Sprintf(format, append([]any{id}, args...)...), id}
+	}
 
-	id := random.RandomInt(1, 1000)
-	requests = append(requests, invalidRequest{
-		description: "with no \"method\"",
-		line:        fmt.Sprintf(`{"jsonrpc": "2.0", "id": %d, "params": {}}`, id),
-		id:          id,
-	})
+	requests := []invalidRequest{
+		withID("with no \"method\"", `{"jsonrpc": "2.0", "id": %d, "params": {}}`),
+		withID("with a number as \"method\"", `{"jsonrpc": "2.0", "id": %d, "method": %d}`, random.RandomInt(1, 100)),
+		random.RandomElementFromArray([]invalidRequest{
+			withID("with an array as \"method\"", `{"jsonrpc": "2.0", "id": %d, "method": ["ping"]}`),
+			withID("with an object as \"method\"", `{"jsonrpc": "2.0", "id": %d, "method": {"name": "ping"}}`),
+		}),
+		withID("with no \"jsonrpc\"", `{"id": %d, "method": "ping"}`),
+		withID("with \"jsonrpc\": \"1.0\"", `{"jsonrpc": "1.0", "id": %d, "method": "ping"}`),
+		withID("with the number 2.0 as \"jsonrpc\"", `{"jsonrpc": 2.0, "id": %d, "method": "ping"}`),
 
-	id = random.RandomInt(1, 1000)
-	requests = append(requests, invalidRequest{
-		description: "with \"jsonrpc\": \"1.0\"",
-		line:        fmt.Sprintf(`{"jsonrpc": "1.0", "id": %d, "method": "ping"}`, id),
-		id:          id,
-	})
+		// With no id these look like notifications, but they aren't valid messages, so they still get an error.
+		{description: "with \"jsonrpc\": \"2.1\" and no \"id\"", line: `{"jsonrpc": "2.1", "method": "ping"}`},
+		{description: "with a number as \"method\" and no \"id\"", line: fmt.Sprintf(`{"jsonrpc": "2.0", "method": %d}`, random.RandomInt(1, 100))},
 
-	id = random.RandomInt(1, 1000)
-	requests = append(requests, invalidRequest{
-		description: "with the number 2.0 as \"jsonrpc\"",
-		line:        fmt.Sprintf(`{"jsonrpc": 2.0, "id": %d, "method": "ping"}`, id),
-		id:          id,
-	})
-
-	id = random.RandomInt(1, 1000)
-	requests = append(requests, invalidRequest{
-		description: "with no \"jsonrpc\"",
-		line:        fmt.Sprintf(`{"id": %d, "method": "ping"}`, id),
-		id:          id,
-	})
-
-	id = random.RandomInt(1, 1000)
-	requests = append(requests, invalidRequest{
-		description: "with a number as \"method\"",
-		line:        fmt.Sprintf(`{"jsonrpc": "2.0", "id": %d, "method": %d}`, id, random.RandomInt(1, 100)),
-		id:          id,
-	})
-
-	id = random.RandomInt(1, 1000)
-	requests = append(requests, random.RandomElementFromArray([]invalidRequest{
-		{"with an array as \"method\"", fmt.Sprintf(`{"jsonrpc": "2.0", "id": %d, "method": ["ping"]}`, id), id},
-		{"with an object as \"method\"", fmt.Sprintf(`{"jsonrpc": "2.0", "id": %d, "method": {"name": "ping"}}`, id), id},
-	}))
-
-	// With no id it looks like a notification, but it isn't a valid message, so it still gets an error.
-	requests = append(requests, invalidRequest{
-		description: "with \"jsonrpc\": \"1.0\" and no \"id\"",
-		line:        `{"jsonrpc": "1.0", "method": "ping"}`,
-	})
+		// An id that's there but has the wrong type doesn't make a request, or a notification.
+		{description: "with null as \"id\"", line: `{"jsonrpc": "2.0", "id": null, "method": "ping"}`},
+		random.RandomElementFromArray([]invalidRequest{
+			{description: "with true as \"id\"", line: `{"jsonrpc": "2.0", "id": true, "method": "ping"}`},
+			{description: "with an array as \"id\"", line: `{"jsonrpc": "2.0", "id": [7], "method": "ping"}`},
+			{description: "with an object as \"id\"", line: `{"jsonrpc": "2.0", "id": {"value": 7}, "method": "ping"}`},
+		}),
+	}
 
 	requests = random.ShuffleArray(requests)
 
@@ -162,7 +150,7 @@ func randomInvalidRequests() []invalidRequest {
 	// is likely to crash. An array and null often get past a check that turns away the simpler values.
 	notObjects := []string{
 		random.RandomElementFromArray([]string{`"ping"`, fmt.Sprintf("%d", random.RandomInt(1, 1000)), "true"}),
-		fmt.Sprintf(`[{"jsonrpc": "2.0", "id": %d, "method": "ping"}]`, random.RandomInt(1, 1000)),
+		fmt.Sprintf(`[{"jsonrpc": "2.0", "id": %d, "method": "ping"}]`, newID()),
 		"null",
 	}
 	for _, line := range notObjects {

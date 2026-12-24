@@ -88,6 +88,7 @@ func TestDescribeTextDifference(t *testing.T) {
 		{"a\nb\n", "a\nb\n\n", `your text ends with an extra newline ("\n") that isn't in the file. Return the file's contents unchanged`},
 		{"a\nb\n", "a\n", `line 2: expected "b", got ""`},
 		{"a\nb", "a\nb\nc", `line 3: expected the text to end after line 2, got "c"`},
+		{"a\r\nb\r\n", "a\nb\n", `the file's lines end with "\r\n", but yours end with "\n". Read the file without converting its line endings`},
 	}
 
 	for _, c := range cases {
@@ -218,6 +219,17 @@ func TestRandomFilesForSearch(t *testing.T) {
 			t.Fatalf("Expected 1 line with %q, got %q", queries[1], matches)
 		}
 
+		if matches := expectedFindInFilesOutput(files, secretWord); matches != "" {
+			t.Fatalf("Expected no line with %q, got %q", secretWord, matches)
+		}
+
+		for _, file := range (&sharedFolder{Files: files}).awkwardFiles() {
+			matched := expectedFindInFilesOutput([]textFile{file}, queries[0]) != ""
+			if bare := !strings.HasSuffix(file.Name, ".txt"); bare != matched {
+				t.Fatalf("Expected matches in the file with no extension and none in the one with \"\\r\\n\", got %v for %s", matched, file.Name)
+			}
+		}
+
 		asPattern, withEmptyLine, withoutNewline := 0, 0, 0
 		for _, file := range files {
 			asPattern += len(regexp.MustCompile(queries[1]).FindAllString(file.Contents, -1))
@@ -229,6 +241,31 @@ func TestRandomFilesForSearch(t *testing.T) {
 
 		if asPattern != 2 || withEmptyLine != 1 || withoutNewline != 1 {
 			t.Fatalf("Expected 2 matches for the pattern %q, 1 empty line and 1 file with no final newline, got %d, %d and %d", queries[1], asPattern, withEmptyLine, withoutNewline)
+		}
+	}
+}
+
+func TestWithAwkwardFiles(t *testing.T) {
+	random.Init()
+
+	for range 50 {
+		folder := &sharedFolder{Files: withAwkwardFiles(randomFiles(3))}
+		if awkward := folder.awkwardFiles(); awkward[0].Name == awkward[1].Name {
+			t.Fatalf("Expected two different files, got %s twice", awkward[0].Name)
+		}
+	}
+}
+
+func TestAsksForSummary(t *testing.T) {
+	for _, text := range []string{"Please summarize the file a.txt:", "Write a summary.", "Summarise this", "SUMMARY: "} {
+		if !asksForSummary(text) {
+			t.Errorf("Expected %q to ask for a summary", text)
+		}
+	}
+
+	for _, text := range []string{"Summaryless notes. Copy them:", "Explain this file", ""} {
+		if asksForSummary(text) {
+			t.Errorf("Expected %q not to ask for a summary", text)
 		}
 	}
 }

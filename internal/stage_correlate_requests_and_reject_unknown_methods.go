@@ -2,6 +2,8 @@ package internal
 
 import (
 	"fmt"
+	"slices"
+	"strings"
 
 	"github.com/codecrafters-io/tester-utils/random"
 	"github.com/codecrafters-io/tester-utils/test_case_harness"
@@ -21,8 +23,8 @@ func testCorrelateRequestsAndRejectUnknownMethods(harness *test_case_harness.Tes
 		return err
 	}
 
-	// Case: a server that hard-codes the id, or turns string ids into numbers. The requests go out together, so
-	// a server must also answer them in order.
+	// Case: a server that hard-codes the id, or turns string ids into numbers. The requests go out together, and MCP
+	// lets a server answer them in any order.
 	ids := randomPingIDs()
 	logger.Infof("Sending %d pings at once, with different ids", len(ids))
 	for _, id := range ids {
@@ -31,31 +33,54 @@ func testCorrelateRequestsAndRejectUnknownMethods(harness *test_case_harness.Tes
 		}
 	}
 
-	for _, id := range ids {
-		response, err := session.readResponse(fmt.Sprintf("a response to ping (id %s)", compactJSON(id)))
+	unanswered := slices.Clone(ids)
+	for len(unanswered) > 0 {
+		waitingFor := "a response to the ping with id " + describeIDs(unanswered)
+		response, err := session.readResponse(waitingFor)
 		if err != nil {
 			return withNoResponseHint(err, batchedPingsHint(len(ids)))
 		}
 
-		if err := response.expectID(id, "ping"); err != nil {
-			if response.isError && (!response.id.present || response.id.value == nil) {
-				return fmt.Errorf("%v, and an error with code %s\nHint: %s", err, describeErrorCode(response.errorCode), batchedPingsHint(len(ids)))
+		index := slices.IndexFunc(unanswered, func(id any) bool { return response.expectID(id, "ping") == nil })
+		if index == -1 {
+			got := "one with no \"id\""
+			if response.id.present {
+				got = "one with \"id\": " + compactJSON(response.id.value)
 			}
 
-			return fmt.Errorf("%v\nHint: answer each request with the id it carried, in the order the requests came", err)
+			if response.isError && (!response.id.present || response.id.value == nil) {
+				return fmt.Errorf("Expected %s, got %s and an error with code %s\nHint: %s", waitingFor, got, describeErrorCode(response.errorCode), batchedPingsHint(len(ids)))
+			}
+
+			return fmt.Errorf("Expected %s, got %s\nHint: answer each request once, with the id it carried. A string id stays a string, so 7 and \"7\" are different ids", waitingFor, got)
 		}
 
 		if err := expectPingResult(response); err != nil {
 			return err
 		}
+
+		unanswered = slices.Delete(unanswered, index, index+1)
 	}
 
 	logger.Successf("Each ping got a response with its own id")
 
+	if err := session.finish(true); err != nil {
+		return err
+	}
+
+	// MCP doesn't allow an id to be used twice in a session, so the second request with id 0 needs a new one.
+	logger.Infof("Starting a new session")
+	session, err = startSession(harness, folder)
+	if err != nil {
+		return err
+	}
+
 	// Cases: a server that answers every request with a result, turns every id into a string or a number in its
-	// errors, or leaves out an id of 0 there.
-	for _, id := range random.ShuffleArray([]any{0, random.RandomInt(100, 1000), randomNumericStringID()}) {
-		method := randomUnknownMethod()
+	// errors, or leaves out an id of 0 there. One method has no slash, which catches a server that tells requests from
+	// notifications by the shape of the name.
+	methods := random.ShuffleArray([]string{randomUnknownMethod(), randomUnknownMethod(), random.RandomElementFromArray(contentWords)})
+	for index, id := range random.ShuffleArray([]any{0, random.RandomInt(100, 1000), randomNumericStringID()}) {
+		method := methods[index]
 		response, err := session.requestWithID(id, method, nil)
 		if err != nil {
 			return err
@@ -109,6 +134,20 @@ func randomWordID() string {
 // randomNumericStringID is a string id that looks like a number, such as "512".
 func randomNumericStringID() string {
 	return fmt.Sprintf("%d", random.RandomInt(100, 1000))
+}
+
+// describeIDs lists ids as JSON, such as 7, "cloud-20" or 0.
+func describeIDs(ids []any) string {
+	texts := []string{}
+	for _, id := range ids {
+		texts = append(texts, compactJSON(id))
+	}
+
+	if len(texts) == 1 {
+		return texts[0]
+	}
+
+	return strings.Join(texts[:len(texts)-1], ", ") + " or " + texts[len(texts)-1]
 }
 
 func batchedPingsHint(count int) string {

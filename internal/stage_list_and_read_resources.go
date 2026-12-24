@@ -12,7 +12,7 @@ import (
 func testListAndReadResources(harness *test_case_harness.TestCaseHarness) error {
 	logger := harness.Logger
 
-	folder, err := newSharedFolder(harness, withoutFinalNewline(randomFiles(random.RandomInt(3, 5))))
+	folder, err := newSharedFolder(harness, withAwkwardFiles(randomFiles(random.RandomInt(3, 5))))
 	if err != nil {
 		return err
 	}
@@ -84,6 +84,10 @@ func testListAndReadResources(harness *test_case_harness.TestCaseHarness) error 
 			return err
 		}
 
+		if uri == fileURI(folder.filePath(folder.LinkName)) {
+			return fmt.Errorf("Expected result.resources to leave out %s, but it's listed\nHint: %s", folder.LinkName, linkHint)
+		}
+
 		name, known := expectedNames[uri]
 		if !known {
 			return fmt.Errorf("Expected %s.uri to be \"file://\" followed by the absolute path of a file in the shared folder, such as %q, got %q", resource.path, fileURI(folder.filePath(folder.Files[0].Name)), uri)
@@ -109,7 +113,7 @@ func testListAndReadResources(harness *test_case_harness.TestCaseHarness) error 
 	logger.Successf("resources/list returned one resource for each file")
 
 	// Cases: a server that changes the text, returns a different URI, or reads the same file whatever the URI is.
-	for _, file := range folder.oneOfEachEnding() {
+	for _, file := range folder.awkwardFiles() {
 		if err := expectReadResource(session, file); err != nil {
 			return err
 		}
@@ -125,6 +129,7 @@ func testListAndReadResources(harness *test_case_harness.TestCaseHarness) error 
 		// Cases: a server that looks a file up by its name alone, or that doesn't need the "file://".
 		{"a shared file's name in a different folder", fileURI(filepath.Join(folder.Parent, random.RandomElementFromArray(contentWords)+"-other", folder.randomFile().Name)), ""},
 		{"a shared file's path with no \"file://\"", folder.filePath(folder.randomFile().Name), ""},
+		{"a link to a file outside the shared folder", fileURI(folder.filePath(folder.LinkName)), outsideFiles[0].secret},
 	}
 
 	for _, outside := range outsideFiles {

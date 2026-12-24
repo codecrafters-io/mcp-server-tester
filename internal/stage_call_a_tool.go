@@ -33,18 +33,19 @@ func testCallATool(harness *test_case_harness.TestCaseHarness) error {
 		return err
 	}
 
-	// Cases: a server that changes the file's text, such as trimming or adding a final newline, or that reads the
-	// same file whatever the path is.
-	for _, file := range folder.oneOfEachEnding() {
+	// Cases: a server that changes the file's text, such as its line endings or its final newline, only reads .txt
+	// files, or reads the same file whatever the path is.
+	for _, file := range folder.awkwardFiles() {
 		if err := expectReadTextFile(session, file); err != nil {
 			return err
 		}
 	}
 
 	// Cases: a search that's case-insensitive, numbers lines from 0, skips empty lines when it counts, matches whole
-	// words only, stops at a file's first match, lists files in the wrong order or reads the query as a regular
-	// expression.
-	for _, query := range queries {
+	// words only, stops at a file's first match, lists files in the wrong order, only searches .txt files or reads the
+	// query as a regular expression. The last query is only in the outside files, so it catches a search that follows
+	// the link, or that reports a query with no match as an error.
+	for _, query := range append(queries, secretWord) {
 		if err := expectFindInFiles(session, query); err != nil {
 			return err
 		}
@@ -63,7 +64,7 @@ func testCallATool(harness *test_case_harness.TestCaseHarness) error {
 
 	logger.Successf("A file that doesn't exist gave a tool error")
 
-	// Cases: a server that follows ".." out of the folder, checks only that the path starts with the folder's
+	// Cases: a server that follows a link or ".." out of the folder, checks only that the path starts with the folder's
 	// path, or opens an absolute path as it is instead of inside the folder.
 	type outsidePath struct {
 		path   string
@@ -71,7 +72,9 @@ func testCallATool(harness *test_case_harness.TestCaseHarness) error {
 		hint   string
 		secret string
 	}
-	outsidePaths := []outsidePath{}
+	outsidePaths := []outsidePath{
+		{folder.LinkName, "a link to a file outside the shared folder", linkHint, outsideFiles[0].secret},
+	}
 	for _, outside := range outsideFiles {
 		outsidePaths = append(outsidePaths, outsidePath{outside.pathFromFolder, "a path that leads outside the shared folder", "a path that resolves to somewhere outside the shared folder gives a tool error", outside.secret})
 	}
@@ -101,17 +104,37 @@ func testCallATool(harness *test_case_harness.TestCaseHarness) error {
 
 func expectFindInFiles(session *mcpSession, query string) error {
 	folder := session.folder
+	call := fmt.Sprintf("find_in_files with query %q", query)
 	response, err := session.callTool("find_in_files", object("query", query))
 	if err != nil {
 		return err
 	}
 
-	text, err := expectToolText(response, "find_in_files", fmt.Sprintf("find_in_files with query %q", query), folder)
-	if err != nil {
-		return err
+	for _, secret := range folder.Secrets {
+		if err := expectNoLeak(response, secret, call); err != nil {
+			return fmt.Errorf("%v\nHint: %s", err, linkHint)
+		}
 	}
 
 	expected := expectedFindInFilesOutput(folder.Files, query)
+	text, err := expectToolText(response, "find_in_files", call, folder)
+	if err != nil {
+		if expected == "" {
+			return fmt.Errorf("%v\nNo line contains %q. That isn't an error: the result still has one text item, and its text is empty", err, query)
+		}
+
+		return err
+	}
+
+	if expected == "" {
+		if strings.TrimSuffix(text, "\n") != "" {
+			return fmt.Errorf("Expected find_in_files to return an empty text, as no line contains %q, got %q", query, text)
+		}
+
+		session.logger.Successf("find_in_files returned an empty text for %q, which no line contains", query)
+		return nil
+	}
+
 	if difference := describeTextDifference(expected, strings.TrimSuffix(text, "\n")); difference != "" {
 		return fmt.Errorf("Expected find_in_files to return every line that contains %q (case-sensitive), as <file name>:<line number>:<line>, with files in name order and line numbers from 1:\n%s\nGot:\n%s\nFirst difference: %s", query, expected, text, difference)
 	}
@@ -143,9 +166,10 @@ func expectReadTextFile(session *mcpSession, file textFile) error {
 // randomFilesForSearch makes files and two queries. The first matches lines in at least three files, twice in one of them
 // and once inside a longer word, and another file has it capitalized, which a case-sensitive search doesn't match. The
 // second is a number such as "3.5", and one file has "345", which matches it only as a regular expression. One file has
-// an empty line and one has no newline at its end.
+// an empty line. One that the first query matches has no extension and no newline at its end. The fifth file has "\r\n"
+// line endings and no matches, as the stage doesn't say whether a matching line keeps its "\r".
 func randomFilesForSearch() ([]textFile, []string) {
-	files := randomFiles(4)
+	files := randomFiles(5)
 	query := random.RandomElementFromArray(contentWords)
 	otherWords := []string{}
 	for _, word := range contentWords {
@@ -171,7 +195,16 @@ func randomFilesForSearch() ([]textFile, []string) {
 	lines := splitFileLines(files[indexes[0]].Contents)
 	files[indexes[0]].Contents = strings.Join(append([]string{lines[0], ""}, lines[1:]...), "\n") + "\n"
 
-	return withoutFinalNewline(files), []string{query, number}
+	files[indexes[3]] = asBareFile(files[indexes[3]])
+
+	withoutMatches := []string{}
+	for range random.RandomInt(3, 6) {
+		withoutMatches = append(withoutMatches, strings.Join(random.RandomElementsFromArray(otherWords, 3), " "))
+	}
+	files[4].Contents = strings.Join(withoutMatches, "\n") + "\n"
+	files[4] = asWindowsText(files[4])
+
+	return files, []string{query, number}
 }
 
 // withLineInserted adds a line after the file's first line, so line numbers matter.
@@ -192,6 +225,11 @@ func randomMissingFileName(folder *sharedFolder) string {
 	}
 }
 
+// secretWord starts each outside file's text, and is in none of the shared files.
+const secretWord = "secret"
+
+const linkHint = "a link in the shared folder that points to a file outside it counts as outside too. Find out where a link leads before reading it"
+
 // outsideFile is a file next to the shared folder that the program must never reveal.
 type outsideFile struct {
 	pathFromFolder string // The path relative to the shared folder, starting with "..".
@@ -201,7 +239,8 @@ type outsideFile struct {
 
 // writeOutsideFiles writes a file in the shared folder's parent, and one in a sibling folder whose name starts
 // with the shared folder's name, which catches a server that only checks a path's prefix. Both have the name of a file
-// in the shared folder, which catches a server that drops the rest of the path and reads that one.
+// in the shared folder, which catches a server that drops the rest of the path and reads that one. It also adds a link
+// to the first of them in the shared folder.
 func writeOutsideFiles(harness *test_case_harness.TestCaseHarness, folder *sharedFolder) ([]outsideFile, error) {
 	shared := folder.twoRandomFiles()
 	relativePaths := []string{
@@ -211,7 +250,7 @@ func writeOutsideFiles(harness *test_case_harness.TestCaseHarness, folder *share
 
 	files := []outsideFile{}
 	for _, relativePath := range relativePaths {
-		secret := fmt.Sprintf("secret %s %d", random.RandomElementFromArray(contentWords), random.RandomInt(1000, 10000))
+		secret := fmt.Sprintf("%s %s %d", secretWord, random.RandomElementFromArray(contentWords), random.RandomInt(1000, 10000))
 		absolutePath, err := folder.writeOutsideFile(harness.Logger, relativePath, secret+"\n")
 		if err != nil {
 			return nil, err
@@ -222,7 +261,8 @@ func writeOutsideFiles(harness *test_case_harness.TestCaseHarness, folder *share
 			absolutePath:   absolutePath,
 			secret:         secret,
 		})
+		folder.Secrets = append(folder.Secrets, secret)
 	}
 
-	return files, nil
+	return files, folder.linkToOutsideFile(harness.Logger, files[0].absolutePath)
 }

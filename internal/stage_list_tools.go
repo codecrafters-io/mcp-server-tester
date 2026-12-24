@@ -38,17 +38,20 @@ func testListTools(harness *test_case_harness.TestCaseHarness) error {
 
 	logger.Successf("capabilities has \"tools\"")
 
-	// Cases: tools with the wrong names, or schemas that don't require their argument.
-	if err := expectToolList(session); err != nil {
-		return err
+	// Cases: tools with the wrong names, or schemas that don't require their argument. The second request catches a
+	// server that refuses params it has no use for.
+	for _, params := range []any{nil, object()} {
+		if err := expectToolList(session, params); err != nil {
+			return err
+		}
 	}
 
 	return session.finish(true)
 }
 
 // expectToolList sends tools/list and checks the two tools and their input schemas.
-func expectToolList(session *mcpSession) error {
-	response, err := session.request("tools/list", nil)
+func expectToolList(session *mcpSession, params any) error {
+	response, err := session.request("tools/list", params)
 	if err != nil {
 		return err
 	}
