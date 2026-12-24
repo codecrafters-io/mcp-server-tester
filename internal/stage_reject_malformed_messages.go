@@ -27,7 +27,7 @@ func testRejectMalformedMessages(harness *test_case_harness.TestCaseHarness) err
 	}
 
 	if err := expectUnidentifiedError(session, -32700, "a line that isn't valid JSON", nil); err != nil {
-		return withNoResponseHint(err, "even a line that isn't valid JSON gets a response: an error with code -32700 (Parse error) and \"id\": null")
+		return withNoResponseHint(err, "even a line that isn't valid JSON gets a response: an error with code -32700 (Parse error) and no \"id\"")
 	}
 
 	logger.Successf("Invalid JSON got error -32700")
@@ -61,7 +61,8 @@ func testRejectMalformedMessages(harness *test_case_harness.TestCaseHarness) err
 }
 
 // expectUnidentifiedError reads an error for a message whose id the server may not be able to read. JSON-RPC
-// says its id is null; MCP lets it leave the id out. If the request had a readable id, that's allowed too.
+// says its id is null, but MCP doesn't allow that, so it's left out. If the request had a readable id, that's
+// allowed too.
 func expectUnidentifiedError(session *mcpSession, code int64, what string, requestID any) error {
 	response, err := session.readResponse(fmt.Sprintf("an error response to %s", what))
 	if err != nil {
@@ -72,15 +73,19 @@ func expectUnidentifiedError(session *mcpSession, code int64, what string, reque
 		return err
 	}
 
-	if !response.id.present || response.id.value == nil {
+	if !response.id.present {
 		return nil
+	}
+
+	if response.id.value == nil {
+		return fmt.Errorf("Expected the error for %s to have no \"id\", got \"id\": null\nHint: MCP doesn't allow a null id, so MCP clients can't read this error; leave \"id\" out", what)
 	}
 
 	if requestID != nil && response.expectID(requestID, what) == nil {
 		return nil
 	}
 
-	return fmt.Errorf("Expected the error for %s to have \"id\": null, got \"id\": %s", what, compactJSON(response.id.value))
+	return fmt.Errorf("Expected the error for %s to have no \"id\", got \"id\": %s", what, compactJSON(response.id.value))
 }
 
 func randomInvalidJSON() string {
