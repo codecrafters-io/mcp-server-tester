@@ -83,7 +83,7 @@ func testCorrelateRequestsAndRejectUnknownMethods(harness *test_case_harness.Tes
 		method := methods[index]
 		response, err := session.requestWithID(id, method, nil)
 		if err != nil {
-			return err
+			return withNoResponseHint(err, "a request for a method your server doesn't know still gets a response: an error with code -32601 (Method not found)")
 		}
 
 		if err := response.expectError(-32601, "the unknown method "+method); err != nil {

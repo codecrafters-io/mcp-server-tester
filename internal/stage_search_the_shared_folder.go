@@ -30,8 +30,8 @@ func testSearchTheSharedFolder(harness *test_case_harness.TestCaseHarness) error
 	}
 
 	// Cases: a search that's case-insensitive, numbers lines from 0, skips empty lines when it counts, matches whole
-	// words only, stops at a file's first match, lists files in the wrong order, only searches .txt files or reads the
-	// query as a regular expression. The last query is only in the outside files, so it catches a search that follows
+	// words only, stops at a file's first match, lists files in the wrong order, only searches .txt files, skips lines that
+	// end with "\r\n" or reads the query as a regular expression. The last query is only in the outside files, so it catches a search that follows
 	// the link, or that reports a query with no match as an error.
 	for _, query := range append(queries, secretWord) {
 		if err := expectFindInFiles(session, query); err != nil {
@@ -75,6 +75,7 @@ func expectFindInFiles(session *mcpSession, query string) error {
 		return nil
 	}
 
+	expected = withOptionalCarriageReturns(expected, text)
 	if difference := describeTextDifference(expected, strings.TrimSuffix(text, "\n")); difference != "" {
 		return fmt.Errorf("Expected find_in_files to return every line that contains %q (case-sensitive), as <file name>:<line number>:<line>, with files in name order and line numbers from 1:\n%s\nGot:\n%s\nFirst difference: %s", query, expected, text, difference)
 	}
@@ -83,11 +84,24 @@ func expectFindInFiles(session *mcpSession, query string) error {
 	return nil
 }
 
+// withOptionalCarriageReturns drops the "\r" at the end of an expected line when the same line of text doesn't have one,
+// as a line from a file with "\r\n" line endings can keep its "\r" or not.
+func withOptionalCarriageReturns(expected string, text string) string {
+	expectedLines, lines := strings.Split(expected, "\n"), strings.Split(text, "\n")
+	for index, line := range expectedLines {
+		if index >= len(lines) || !strings.HasSuffix(lines[index], "\r") {
+			expectedLines[index] = strings.TrimSuffix(line, "\r")
+		}
+	}
+
+	return strings.Join(expectedLines, "\n")
+}
+
 // randomFilesForSearch makes files and two queries. The first matches lines in at least three files, twice in one of them
 // and once inside a longer word, and another file has it capitalized, which a case-sensitive search doesn't match. The
 // second is a number such as "3.5", and one file has "345", which matches it only as a regular expression. One file has
-// an empty line. One that the first query matches has no extension and no newline at its end. The fifth file has "\r\n"
-// line endings and no matches, as the stage doesn't say whether a matching line keeps its "\r".
+// an empty line. One that the first query matches has no extension and no newline at its end. The first query also matches
+// a line of the fifth file, which has "\r\n" line endings.
 func randomFilesForSearch() ([]textFile, []string) {
 	files := randomFiles(5)
 	query := random.RandomElementFromArray(contentWords)
@@ -117,11 +131,12 @@ func randomFilesForSearch() ([]textFile, []string) {
 
 	files[indexes[3]] = asBareFile(files[indexes[3]])
 
-	withoutMatches := []string{}
+	windowsLines := []string{}
 	for range random.RandomInt(3, 6) {
-		withoutMatches = append(withoutMatches, strings.Join(random.RandomElementsFromArray(otherWords, 3), " "))
+		windowsLines = append(windowsLines, strings.Join(random.RandomElementsFromArray(otherWords, 3), " "))
 	}
-	files[4].Contents = strings.Join(withoutMatches, "\n") + "\n"
+	files[4].Contents = strings.Join(windowsLines, "\n") + "\n"
+	files[4] = withLineInserted(files[4], fmt.Sprintf("%s %s", random.RandomElementFromArray(otherWords), query))
 	files[4] = asWindowsText(files[4])
 
 	return files, []string{query, number}
