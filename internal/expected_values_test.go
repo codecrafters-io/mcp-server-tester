@@ -244,15 +244,18 @@ func TestRandomFilesForSearch(t *testing.T) {
 	}
 }
 
-func TestWithoutCarriageReturns(t *testing.T) {
-	for _, text := range []string{"a.txt:1:one\r\nb.txt:2:two\r", "a.txt:1:one\r\nb.txt:2:two", "a.txt:1:one\nb.txt:2:two"} {
-		if actual := withoutCarriageReturns(text); actual != "a.txt:1:one\nb.txt:2:two" {
-			t.Errorf("withoutCarriageReturns(%q): got %q", text, actual)
+func TestWithOptionalCarriageReturns(t *testing.T) {
+	expected := "a.txt:1:one\r\nb.txt:2:two\nc.txt:3:three\r"
+	for _, text := range []string{expected, "a.txt:1:one\nb.txt:2:two\nc.txt:3:three", "a.txt:1:one\nb.txt:2:two\nc.txt:3:three\r"} {
+		if actual := withOptionalCarriageReturns(expected, text); actual != text {
+			t.Errorf("Expected %q to be accepted, got %q to compare it with", text, actual)
 		}
 	}
 
-	if actual := withoutCarriageReturns("a.txt:1:one\r\n"); actual != "a.txt:1:one\n" {
-		t.Errorf("Expected the final newline to stay, got %q", actual)
+	for _, text := range []string{"a.txt:1:one\r\nb.txt:2:two\r\nc.txt:3:three", "a.txt:1:one", ""} {
+		if actual := withOptionalCarriageReturns(expected, text); actual == text {
+			t.Errorf("Expected %q not to be accepted", text)
+		}
 	}
 }
 

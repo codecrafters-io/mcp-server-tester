@@ -75,8 +75,7 @@ func expectFindInFiles(session *mcpSession, query string) error {
 		return nil
 	}
 
-	// A line from a file with "\r\n" line endings can keep its "\r" or not.
-	expected, text = withoutCarriageReturns(expected), withoutCarriageReturns(text)
+	expected = withOptionalCarriageReturns(expected, text)
 	if difference := describeTextDifference(expected, strings.TrimSuffix(text, "\n")); difference != "" {
 		return fmt.Errorf("Expected find_in_files to return every line that contains %q (case-sensitive), as <file name>:<line number>:<line>, with files in name order and line numbers from 1:\n%s\nGot:\n%s\nFirst difference: %s", query, expected, text, difference)
 	}
@@ -85,9 +84,17 @@ func expectFindInFiles(session *mcpSession, query string) error {
 	return nil
 }
 
-// withoutCarriageReturns drops the "\r" at the end of each line.
-func withoutCarriageReturns(text string) string {
-	return strings.TrimSuffix(strings.ReplaceAll(text, "\r\n", "\n"), "\r")
+// withOptionalCarriageReturns drops the "\r" at the end of an expected line when the same line of text doesn't have one,
+// as a line from a file with "\r\n" line endings can keep its "\r" or not.
+func withOptionalCarriageReturns(expected string, text string) string {
+	expectedLines, lines := strings.Split(expected, "\n"), strings.Split(text, "\n")
+	for index, line := range expectedLines {
+		if index >= len(lines) || !strings.HasSuffix(lines[index], "\r") {
+			expectedLines[index] = strings.TrimSuffix(line, "\r")
+		}
+	}
+
+	return strings.Join(expectedLines, "\n")
 }
 
 // randomFilesForSearch makes files and two queries. The first matches lines in at least three files, twice in one of them
