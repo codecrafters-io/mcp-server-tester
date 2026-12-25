@@ -27,6 +27,10 @@ func TestStages(t *testing.T) {
 // The shared folder is a new temporary folder on each run.
 var temporaryFolderPattern = regexp.MustCompile(`/[^\s"']*mcp-server-tester-[0-9]+`)
 
+// The program writes this to stderr, so it can land before or after its first answer on stdout.
+var programLogPattern = regexp.MustCompile(`(?m)^.*Logs from your program will appear here!.*\n`)
+
 func normalizeTesterOutput(testerOutput []byte) []byte {
+	testerOutput = programLogPattern.ReplaceAll(testerOutput, nil)
 	return temporaryFolderPattern.ReplaceAll(testerOutput, []byte("<tmp>"))
 }
