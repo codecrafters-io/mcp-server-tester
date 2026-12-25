@@ -16,6 +16,7 @@ var testerDefinition = tester_definition.TesterDefinition{
 		{Slug: "iw6", TestFunc: testCallATool},
 		{Slug: "hq2", TestFunc: testSearchTheSharedFolder},
 		{Slug: "pv8", TestFunc: testRejectRequestsBeforeInitialization},
+		{Slug: "nj4", TestFunc: testRejectBrokenToolCalls},
 		{Slug: "qx3", TestFunc: testValidateToolArguments},
 		{Slug: "fy9", TestFunc: testListAndReadResources},
 		{Slug: "wr1", TestFunc: testServeAPromptTemplate},

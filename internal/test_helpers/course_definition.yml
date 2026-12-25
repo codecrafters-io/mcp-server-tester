@@ -55,7 +55,7 @@ marketing:
         At the end, you'll have a GitHub repo to show off.
     - question_markdown: "What exactly will I learn?"
       answer_markdown: |-
-        In the first 11 stages, you'll learn:
+        In the first 12 stages, you'll learn:
 
         - How JSON-RPC requests, responses, notifications and error codes work
         - How a client and server start a session and negotiate a protocol version
@@ -118,10 +118,14 @@ stages:
     name: "Reject requests before initialization"
     difficulty: easy
     marketing_md: "In this stage, you'll make your server refuse tool requests until the handshake is done."
+  - slug: "nj4"
+    name: "Reject broken tool calls"
+    difficulty: easy
+    marketing_md: "In this stage, you'll answer broken `tools/call` requests with an error instead of running a tool."
   - slug: "qx3"
     name: "Validate tool arguments"
     difficulty: medium
-    marketing_md: "In this stage, you'll check tool calls and their arguments before running any tool."
+    marketing_md: "In this stage, you'll implement validation of a tool's arguments against its `inputSchema`."
   - slug: "fy9"
     name: "List and read resources"
     difficulty: medium
