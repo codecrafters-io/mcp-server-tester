@@ -125,7 +125,7 @@ stages:
   - slug: "qx3"
     name: "Validate tool arguments"
     difficulty: medium
-    marketing_md: "In this stage, you'll check a tool's arguments against its `inputSchema` before running it."
+    marketing_md: "In this stage, you'll implement validation of a tool's arguments against its `inputSchema`."
   - slug: "fy9"
     name: "List and read resources"
     difficulty: medium
