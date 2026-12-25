@@ -161,11 +161,17 @@ func testListAndReadResources(harness *test_case_harness.TestCaseHarness) error 
 			}
 		}
 
-		if err := response.expectError(-32002, "resources/read for "+unknown.description); err != nil {
+		code := int64(-32002)
+		// Newer versions of MCP use -32602 for this, and some SDKs already send it.
+		if response.isError && response.errorCode == -32602 {
+			code = -32602
+		}
+
+		if err := response.expectError(code, "resources/read for "+unknown.description); err != nil {
 			return err
 		}
 
-		logger.Successf("%s got error -32002", unknown.description)
+		logger.Successf("%s got error %d", unknown.description, code)
 	}
 
 	return session.finish(true)
