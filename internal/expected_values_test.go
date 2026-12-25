@@ -211,8 +211,8 @@ func TestRandomFilesForSearch(t *testing.T) {
 	for range 200 {
 		files, queries := randomFilesForSearch()
 
-		if matches := splitFileLines(expectedFindInFilesOutput(files, queries[0])); len(matches) < 4 {
-			t.Fatalf("Expected at least 4 lines with %q, got %q", queries[0], matches)
+		if matches := splitFileLines(expectedFindInFilesOutput(files, queries[0])); len(matches) < 5 {
+			t.Fatalf("Expected at least 5 lines with %q, got %q", queries[0], matches)
 		}
 
 		if matches := splitFileLines(expectedFindInFilesOutput(files, queries[1])); len(matches) != 1 {
@@ -224,9 +224,8 @@ func TestRandomFilesForSearch(t *testing.T) {
 		}
 
 		for _, file := range (&sharedFolder{Files: files}).awkwardFiles() {
-			matched := expectedFindInFilesOutput([]textFile{file}, queries[0]) != ""
-			if bare := !strings.HasSuffix(file.Name, ".txt"); bare != matched {
-				t.Fatalf("Expected matches in the file with no extension and none in the one with \"\\r\\n\", got %v for %s", matched, file.Name)
+			if expectedFindInFilesOutput([]textFile{file}, queries[0]) == "" {
+				t.Fatalf("Expected a match in the file with no extension and in the one with \"\\r\\n\", got none in %s", file.Name)
 			}
 		}
 
@@ -242,6 +241,18 @@ func TestRandomFilesForSearch(t *testing.T) {
 		if asPattern != 2 || withEmptyLine != 1 || withoutNewline != 1 {
 			t.Fatalf("Expected 2 matches for the pattern %q, 1 empty line and 1 file with no final newline, got %d, %d and %d", queries[1], asPattern, withEmptyLine, withoutNewline)
 		}
+	}
+}
+
+func TestWithoutCarriageReturns(t *testing.T) {
+	for _, text := range []string{"a.txt:1:one\r\nb.txt:2:two\r", "a.txt:1:one\r\nb.txt:2:two", "a.txt:1:one\nb.txt:2:two"} {
+		if actual := withoutCarriageReturns(text); actual != "a.txt:1:one\nb.txt:2:two" {
+			t.Errorf("withoutCarriageReturns(%q): got %q", text, actual)
+		}
+	}
+
+	if actual := withoutCarriageReturns("a.txt:1:one\r\n"); actual != "a.txt:1:one\n" {
+		t.Errorf("Expected the final newline to stay, got %q", actual)
 	}
 }
 

@@ -21,16 +21,19 @@ func testRejectMalformedMessages(harness *test_case_harness.TestCaseHarness) err
 		return err
 	}
 
-	// Case: a server that crashes on a line it can't parse.
-	if err := session.sendLine(randomInvalidJSON(session.newID())); err != nil {
-		return err
-	}
+	// Cases: a server that crashes on a line it can't parse, or that only sees invalid JSON in a line that starts like
+	// an object.
+	for _, line := range []string{randomInvalidJSON(session.newID()), randomInvalidJSONThatIsNotAnObject(session.newID())} {
+		if err := session.sendLine(line); err != nil {
+			return err
+		}
 
-	if err := expectUnidentifiedError(session, -32700, "a line that isn't valid JSON", nil); err != nil {
-		return withNoResponseHint(err, "even a line that isn't valid JSON gets a response: an error with code -32700 (Parse error) and no \"id\"")
-	}
+		if err := expectUnidentifiedError(session, -32700, "a line that isn't valid JSON", nil); err != nil {
+			return withNoResponseHint(err, "even a line that isn't valid JSON gets a response: an error with code -32700 (Parse error) and no \"id\"")
+		}
 
-	logger.Successf("Invalid JSON got error -32700")
+		logger.Successf("Invalid JSON got error -32700")
+	}
 
 	// Cases: JSON that parses, but isn't a valid request.
 	for _, invalidRequest := range randomInvalidRequests(session.newID) {
@@ -45,14 +48,14 @@ func testRejectMalformedMessages(harness *test_case_harness.TestCaseHarness) err
 		logger.Successf("A request %s got error -32600", invalidRequest.description)
 	}
 
-	// Cases: a server that answers a notification, or knows one by its name instead of by its missing id.
+	// Cases: a server that answers a notification, or knows one by its name or its slash instead of by its missing id.
 	notifications := []struct {
 		method string
 		params any
 	}{
 		// With params, it catches a server that takes anything with params for a request.
 		{"notifications/" + random.RandomElementFromArray(contentWords), object("text", random.RandomElementFromArray(contentWords))},
-		{randomUnknownMethod(), nil},
+		{random.RandomElementFromArray(contentWords), nil},
 		{"ping", nil},
 	}
 	for _, message := range notifications {
@@ -108,6 +111,14 @@ func randomInvalidJSON(id int) string {
 	})
 }
 
+func randomInvalidJSONThatIsNotAnObject(id int) string {
+	return random.RandomElementFromArray([]string{
+		"ping",
+		`"ping`,
+		fmt.Sprintf(`[{"jsonrpc": "2.0", "id": %d, "method": "ping"}`, id),
+	})
+}
+
 type invalidRequest struct {
 	description string
 	line        string
@@ -137,6 +148,7 @@ func randomInvalidRequests(newID func() int) []invalidRequest {
 
 		// An id that's there but has the wrong type doesn't make a request, or a notification.
 		{description: "with null as \"id\"", line: `{"jsonrpc": "2.0", "id": null, "method": "ping"}`},
+		{description: "with 0.1 as \"id\"", line: `{"jsonrpc": "2.0", "id": 0.1, "method": "ping"}`},
 		random.RandomElementFromArray([]invalidRequest{
 			{description: "with true as \"id\"", line: `{"jsonrpc": "2.0", "id": true, "method": "ping"}`},
 			{description: "with an array as \"id\"", line: `{"jsonrpc": "2.0", "id": [7], "method": "ping"}`},
